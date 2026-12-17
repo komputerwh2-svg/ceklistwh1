@@ -1,0 +1,22 @@
+{
+  "name": "Ceklist Muat Gudang WH-1",
+  "short_name": "Ceklist WH-1",
+  "description": "Aplikasi Ceklist Muat dan Arsip Lokal Gudang WH-1",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f4f4",
+  "theme_color": "#ea580c",
+  "icons": [
+    {
+      "src": "https://raw.githubusercontent.com/komputerwh2-svg/warelogos.github.io/main/uth.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "https://raw.githubusercontent.com/komputerwh2-svg/warelogos.github.io/main/uth.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
