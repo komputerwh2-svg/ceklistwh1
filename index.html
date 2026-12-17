@@ -214,17 +214,17 @@
     </div>
 
     <!-- Modal Alert / Confirm Global -->
-    <div id="miui-global-alert" class="hidden fixed inset-0 bg-black/50 z-[9999] flex items-center justify-center p-4 font-sans">
+    <div id="miui-global-alert" class="hidden fixed inset-0 bg-black/50 z-[10050] flex items-center justify-center p-4 font-sans">
         <div onclick="event.stopPropagation()" class="bg-white rounded-xl shadow-2xl border border-orange-300 w-full max-w-md overflow-hidden animate-fadeIn">
             <div class="bg-gradient-to-b from-[#3c3c3c] to-[#2a2a2a] text-white px-4 py-2.5 flex items-center justify-between">
-                <span class="text-xs font-black uppercase tracking-wider text-orange-400">Informasi Sistem</span>
+                <span class="text-[13px] font-black uppercase tracking-wider text-orange-400">Informasi Sistem</span>
                 <button type="button" onclick="document.getElementById('miui-global-alert').classList.add('hidden')" class="text-slate-300 hover:text-white text-sm font-bold">✕</button>
             </div>
-            <div id="miui-alert-message" class="p-4 text-xs text-slate-700 font-medium leading-relaxed"></div>
+            <div id="miui-alert-message" class="p-4 text-[12px] text-slate-700 font-medium leading-relaxed whitespace-normal break-words"></div>
             <div id="miui-container-ok" class="px-4 py-2.5 bg-slate-50 border-t flex justify-end">
                 <button type="button" id="miui-btn-ok" onclick="document.getElementById('miui-global-alert').classList.add('hidden')" class="px-4 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs font-black uppercase">OK</button>
             </div>
-            <div id="miui-container-confirm" class="hidden px-4 py-2.5 bg-slate-50 border-t flex justify-end gap-2">
+            <div id="miui-container-confirm" class="hidden text-[12px] px-4 py-2.5 bg-slate-50 border-t flex justify-end gap-2">
                 <button type="button" id="miui-btn-tidak" class="px-3.5 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-black uppercase">Batal</button>
                 <button type="button" id="miui-btn-ya" class="px-4 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs font-black uppercase">Ya, Proses</button>
             </div>
@@ -376,7 +376,7 @@
                 alert(pesan);
                 return;
             }
-            msgEl.innerHTML = String(pesan || '').replace(/ /g, '<br>');
+            msgEl.textContent = String(pesan || '');
             if (okBox) okBox.classList.remove('hidden');
             if (confirmBox) confirmBox.classList.add('hidden');
             modal.classList.remove('hidden');
@@ -395,7 +395,7 @@
                 return;
             }
 
-            msgEl.innerHTML = String(pesan || '').replace(/ /g, '<br>');
+            msgEl.textContent = String(pesan || '');
             if (okBox) okBox.classList.add('hidden');
             confirmBox.classList.remove('hidden');
             modal.classList.remove('hidden');
@@ -739,12 +739,28 @@
             window.cacheArsipCetakGlobal = { do: null, fdn: null };
         };
 
+        function _panggilKonfirmasiArsip(pesan, onYa) {
+            if (typeof window.miuiConfirm === 'function') {
+                window.miuiConfirm(pesan, onYa);
+            } else if (window.confirm(pesan)) {
+                onYa();
+            }
+        }
+
+        function _tampilPesanArsip(pesan) {
+            if (typeof window.miuiAlert === 'function') {
+                window.miuiAlert(pesan);
+            } else {
+                window.alert(pesan);
+            }
+        }
+
         window.previewArsipDetail = function(kategori, muatId) {
-            const storeName = String(kategori).toLowerCase().includes('do') ? 'ceklist_do' : 'ceklist_fdn';
+            const storeName = String(kategori || '').toLowerCase().includes('do') ? 'ceklist_do' : 'ceklist_fdn';
 
             idbGet(storeName, muatId).then((data) => {
                 if (!data) {
-                    miuiAlert("Data arsip tidak ditemukan di IndexedDB lokal!");
+                    _tampilPesanArsip("Data arsip tidak ditemukan di Penyimpanan!");
                     return;
                 }
 
@@ -753,7 +769,9 @@
                 const tanggal = meta.tgl || '-';
                 const totalAll = data.total_muat_keseluruhan || 0;
 
-                const keysNoBukti = Object.keys(data).filter(k => k !== 'meta' && k !== 'titipan' && k !== 'total_muat_keseluruhan' && k !== 'rekap');
+                const keysNoBukti = Object.keys(data).filter(k =>
+                    k !== 'meta' && k !== 'titipan' && k !== 'total_muat_keseluruhan' && k !== 'rekap'
+                );
                 const titipanObj = data.titipan || {};
                 let fdnGabunganItems = {};
                 let titipanMurniObj = {};
@@ -772,7 +790,8 @@
                 let optionsDropdownHtml = `<option value="semua">-- Hapus Semua Arsip --</option>`;
                 keysNoBukti.forEach(k => {
                     const noBuktiVal = data[k]?.meta?.nobukti || k;
-                    optionsDropdownHtml += `<option value="${k}">Hapus: ${noBuktiVal}</option>`;
+                    const safeKeyAttr = String(k).replace(/"/g, '&quot;');
+                    optionsDropdownHtml += `<option value="${safeKeyAttr}">Hapus: ${noBuktiVal}</option>`;
                 });
                 if (hasTitipanMurni || hasFdnGabungan) {
                     optionsDropdownHtml += `<option value="titipan">Hapus Data Titipan / Gabungan Saja</option>`;
@@ -790,20 +809,20 @@
                     <div onclick="event.stopPropagation()" class="bg-white rounded-xl shadow-2xl border border-orange-300 w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden animate-fadeIn">
                         <div class="bg-gradient-to-b from-[#323232] to-[#202020] text-white p-3 flex justify-between items-center flex-shrink-0">
                             <div>
-                                <div class="text-[16px] font-black uppercase tracking-wider">DETAIL ARSIP ${kategori.toUpperCase()}</div>
+                                <div class="text-[16px] font-black uppercase tracking-wider">DETAIL ARSIP ${String(kategori || '').toUpperCase()}</div>
                                 <div class="text-[15px] text-orange-400 opacity-100">Tujuan: ${customer} | Tanggal: ${tanggal}</div>
                             </div>
-                            <button type="button" onclick="document.getElementById('modal-detail-arsip').remove()" class="text-white hover:text-red-400 font-bold text-lg">✕</button>
+                            <button type="button" id="btn-tutup-detail-arsip" class="text-white hover:text-red-400 font-bold text-lg">✕</button>
                         </div>
 
                         <div class="p-4 overflow-y-auto space-y-4 text-xs flex-1 miui-custom-scroll">
                             <div class="bg-slate-50 border border-slate-200 rounded p-2.5">
-                                <div class="font-bold text-slate-700 mb-2">Daftar Nomor ${kategori.toUpperCase()} &amp; Item Barang (WH-1):</div>
+                                <div class="font-bold text-slate-700 mb-2">Daftar Nomor ${String(kategori || '').toUpperCase()} &amp; Item Barang (WH-1):</div>
                                 <div class="space-y-3">
                 `;
 
                 keysNoBukti.forEach((noBuktiKey) => {
-                    const doObj = data[noBuktiKey];
+                    const doObj = data[noBuktiKey] || {};
                     const doMeta = doObj.meta || {};
                     const items = doObj.data || {};
                     const jumlahItem = Object.keys(items).length;
@@ -813,8 +832,11 @@
                     let hasSubQty = false;
 
                     Object.keys(items).forEach((kbKey) => {
-                        const item = items[kbKey];
-                        const gdgItem = normalisasiGudangTarget(item.kodegudang, GUDANG_DEFAULT_TARGET);
+                        const item = items[kbKey] || {};
+                        const gdgItem = typeof normalisasiGudangTarget === 'function'
+                            ? normalisasiGudangTarget(item.kodegudang, typeof GUDANG_DEFAULT_TARGET !== 'undefined' ? GUDANG_DEFAULT_TARGET : 'WHNB-1')
+                            : (item.kodegudang || 'WHNB-1');
+
                         mainItemsRowsHtml += `
                             <tr class="border-b border-slate-100">
                                 <td class="py-1 text-[11px] font-mono font-bold text-slate-700">${item.kodebarang || kbKey}</td>
@@ -889,7 +911,9 @@
                     Object.values(groupedByBukti).forEach(group => {
                         let rowsSubHtml = '';
                         group.items.forEach(it => {
-                            const gdgSub = normalisasiGudangTarget(it.kodegudang, GUDANG_DEFAULT_TARGET);
+                            const gdgSub = typeof normalisasiGudangTarget === 'function'
+                                ? normalisasiGudangTarget(it.kodegudang, typeof GUDANG_DEFAULT_TARGET !== 'undefined' ? GUDANG_DEFAULT_TARGET : 'WHNB-1')
+                                : (it.kodegudang || 'WHNB-1');
                             rowsSubHtml += `
                                 <tr class="border-b border-slate-100">
                                     <td class="py-1 text-[11px] font-mono font-bold text-slate-700">${it.kodebarang}</td>
@@ -963,10 +987,10 @@
                                 <select id="select-hapus-arsip-target" class="bg-white border border-slate-300 rounded px-2 py-1 text-[10px] font-bold text-slate-700 focus:outline-none focus:border-red-500">
                                     ${optionsDropdownHtml}
                                 </select>
-                                <button type="button" onclick="eksekusiHapusArsip('${kategori}', '${muatId}')" class="bg-red-600 hover:bg-red-700 text-white px-3 py-1 rounded text-[10px] font-black uppercase tracking-wider transition shadow">
+                                <button type="button" id="btn-eksekusi-hapus-arsip" class="bg-red-600 hover:bg-red-700 text-white px-3 py-1 rounded text-[10px] font-black uppercase tracking-wider transition shadow">
                                     Hapus
                                 </button>
-                                <button type="button" onclick="cetakUlangArsip('${kategori}', '${muatId}')" class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded text-[10px] font-black uppercase tracking-wider transition shadow flex items-center gap-1">
+                                <button type="button" id="btn-cetak-ulang-arsip" class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded text-[10px] font-black uppercase tracking-wider transition shadow flex items-center gap-1">
                                     <i class="fa-solid fa-print"></i> Cetak Ulang
                                 </button>
                             </div>
@@ -979,9 +1003,30 @@
 
                 modalEl.innerHTML = contentHtml;
 
+                const btnClose = document.getElementById('btn-tutup-detail-arsip');
+                if (btnClose) {
+                    btnClose.addEventListener('click', function() {
+                        modalEl.remove();
+                    });
+                }
+
+                const btnHapus = document.getElementById('btn-eksekusi-hapus-arsip');
+                if (btnHapus) {
+                    btnHapus.addEventListener('click', function() {
+                        window.eksekusiHapusArsip(kategori, muatId);
+                    });
+                }
+
+                const btnCetakUlang = document.getElementById('btn-cetak-ulang-arsip');
+                if (btnCetakUlang && typeof window.cetakUlangArsip === 'function') {
+                    btnCetakUlang.addEventListener('click', function() {
+                        window.cetakUlangArsip(kategori, muatId);
+                    });
+                }
+
             }).catch((err) => {
                 console.error("Gagal mengambil detail arsip:", err);
-                miuiAlert("Terjadi kesalahan saat memuat detail arsip!");
+                _tampilPesanArsip("Terjadi kesalahan saat memuat detail arsip!");
             });
         };
 
@@ -989,67 +1034,82 @@
             const selectEl = document.getElementById('select-hapus-arsip-target');
             if (!selectEl) return;
             const targetVal = selectEl.value;
-            const storeName = String(kategori).toLowerCase().includes('do') ? 'ceklist_do' : 'ceklist_fdn';
+            const storeName = String(kategori || '').toLowerCase().includes('do') ? 'ceklist_do' : 'ceklist_fdn';
 
             const triggerRefreshList = function() {
-                if (typeof invalidateArsipCache === 'function') invalidateArsipCache();
-                if (typeof renderRiwayatArsipCetak === 'function') renderRiwayatArsipCetak();
+                if (typeof window.invalidateArsipCache === 'function') window.invalidateArsipCache();
+                if (typeof window.renderRiwayatArsipCetak === 'function') window.renderRiwayatArsipCetak();
             };
 
             if (targetVal === 'semua') {
-                miuiConfirm("Apakah Anda yakin ingin menghapus seluruh arsip muat ini dari penyimpanan?", function() {
+                _panggilKonfirmasiArsip("Apakah Anda yakin ingin menghapus seluruh arsip muat ini dari penyimpanan?", function() {
                     idbDelete(storeName, muatId).then(() => {
-                        miuiAlert("Arsip berhasil dihapus sepenuhnya!");
+                        _tampilPesanArsip("Arsip berhasil dihapus sepenuhnya!");
                         const modalDetail = document.getElementById('modal-detail-arsip');
                         if (modalDetail) modalDetail.remove();
                         triggerRefreshList();
                     }).catch(err => {
-                        console.error(err);
-                        miuiAlert("Gagal menghapus arsip!");
+                        console.error("Gagal menghapus arsip:", err);
+                        _tampilPesanArsip("Gagal menghapus arsip!");
                     });
                 });
             } else if (targetVal === 'titipan') {
-                miuiConfirm("Apakah Anda yakin ingin menghapus data titipan dari arsip ini?", function() {
+                _panggilKonfirmasiArsip("Apakah Anda yakin ingin menghapus data titipan dari arsip ini?", function() {
                     idbGet(storeName, muatId).then(val => {
-                        if (!val) return;
+                        if (!val) throw new Error("Data arsip tidak ditemukan");
                         delete val.titipan;
                         return idbSet(storeName, muatId, val);
                     }).then(() => {
-                        miuiAlert("Data titipan berhasil dihapus dari arsip!");
-                        if (typeof previewArsipDetail === 'function') previewArsipDetail(kategori, muatId);
+                        _tampilPesanArsip("Data titipan berhasil dihapus dari arsip!");
+                        if (typeof window.previewArsipDetail === 'function') window.previewArsipDetail(kategori, muatId);
                         triggerRefreshList();
                     }).catch(err => {
-                        console.error(err);
-                        miuiAlert("Gagal menghapus data titipan!");
+                        console.error("Gagal menghapus data titipan:", err);
+                        _tampilPesanArsip("Gagal menghapus data titipan!");
                     });
                 });
             } else {
-                miuiConfirm(`Apakah Anda yakin ingin menghapus nomor DO/FDN (${targetVal}) dari arsip ini?`, function() {
+                _panggilKonfirmasiArsip(`Apakah Anda yakin ingin menghapus nomor DO/FDN (${targetVal}) dari arsip ini?`, function() {
                     idbGet(storeName, muatId).then(async val => {
-                        if (!val) return;
-                        delete val[targetVal];
-                        const remainingKeys = Object.keys(val).filter(k => k !== 'meta' && k !== 'titipan' && k !== 'total_muat_keseluruhan' && k !== 'rekap');
+                        if (!val) throw new Error("Data arsip tidak ditemukan");
+
+                        // Cari key asli di val (cocokkan persis atau via meta.nobukti)
+                        let keyToDelete = Object.prototype.hasOwnProperty.call(val, targetVal) ? targetVal : null;
+                        if (!keyToDelete) {
+                            keyToDelete = Object.keys(val).find(k =>
+                                !['meta', 'titipan', 'total_muat_keseluruhan', 'rekap'].includes(k) &&
+                                (k === targetVal || val[k]?.meta?.nobukti === targetVal)
+                            ) || null;
+                        }
+
+                        if (keyToDelete) {
+                            delete val[keyToDelete];
+                        }
+
+                        const remainingKeys = Object.keys(val).filter(k =>
+                            k !== 'meta' && k !== 'titipan' && k !== 'total_muat_keseluruhan' && k !== 'rekap'
+                        );
 
                         if (remainingKeys.length === 0 && !val.titipan) {
                             await idbDelete(storeName, muatId);
-                            miuiAlert("Item DO/FDN terpilih berhasil dihapus dari arsip!");
+                            _tampilPesanArsip("Item DO/FDN terpilih berhasil dihapus dari arsip!");
                             const modalDetail = document.getElementById('modal-detail-arsip');
                             if (modalDetail) modalDetail.remove();
                             triggerRefreshList();
                         } else {
                             let newTotal = 0;
                             remainingKeys.forEach(rk => {
-                                newTotal += (val[rk]?.meta?.total_muat || 0);
+                                newTotal += Number(val[rk]?.meta?.total_muat || 0);
                             });
                             val.total_muat_keseluruhan = newTotal;
                             await idbSet(storeName, muatId, val);
-                            miuiAlert("Item DO/FDN terpilih berhasil dihapus dari arsip!");
-                            if (typeof previewArsipDetail === 'function') previewArsipDetail(kategori, muatId);
+                            _tampilPesanArsip("Item DO/FDN terpilih berhasil dihapus dari arsip!");
+                            if (typeof window.previewArsipDetail === 'function') window.previewArsipDetail(kategori, muatId);
                             triggerRefreshList();
                         }
                     }).catch(err => {
-                        console.error(err);
-                        miuiAlert("Gagal menghapus item DO/FDN!");
+                        console.error("Gagal menghapus item DO/FDN:", err);
+                        _tampilPesanArsip("Gagal menghapus item DO/FDN!");
                     });
                 });
             }
@@ -1904,22 +1964,33 @@
 
         // Parser teks .txt FDN/DN khusus gudang WHNB-1 dan WH1-BLOK1
         window.parseTextFDNToCache = function(fileContent, fileName) {
-            const lines = fileContent.split('\n').map(line => line.trim()).filter(line => line.length > 0);
-            let dariGudangRaw = '', nomorDokumen = '', tanggal = '', tujuanRaw = '';
+            const lines = String(fileContent || '')
+                .split(/\r?\n/)
+                .map(line => line.trim())
+                .filter(line => line.length > 0);
+
+            let dariGudangRaw = '';
+            let nomorDokumen = '';
+            let tanggal = '';
+            let tujuanRaw = '';
             let items = {};
             let totalMuatDoc = 0;
 
             lines.forEach(line => {
-                if (line.includes('DARI GUDANG')) {
+                const upperLine = line.toUpperCase();
+
+                if (upperLine.includes('DARI GUDANG')) {
                     const parts = line.split(':');
-                    if (parts.length > 1) dariGudangRaw = parts[1].trim().split(/\s{2,}/)[0].toUpperCase();
+                    if (parts.length > 1) {
+                        dariGudangRaw = parts[1].trim().split(/\s{2,}/)[0].toUpperCase();
+                    }
                 }
 
-                if (line.includes('NOMOR DOKUMEN') || line.includes('NO. DOKUMEN') || line.includes('NO BUKTI')) {
+                if (upperLine.includes('NOMOR DOKUMEN') || upperLine.includes('NO. DOKUMEN') || upperLine.includes('NO BUKTI')) {
                     const idx = Math.max(
-                        line.lastIndexOf('NOMOR DOKUMEN'),
-                        line.lastIndexOf('NO. DOKUMEN'),
-                        line.lastIndexOf('NO BUKTI')
+                        upperLine.lastIndexOf('NOMOR DOKUMEN'),
+                        upperLine.lastIndexOf('NO. DOKUMEN'),
+                        upperLine.lastIndexOf('NO BUKTI')
                     );
                     const subStr = line.substring(idx);
                     const parts = subStr.split(':');
@@ -1933,6 +2004,7 @@
                     if (match) tanggal = match[1].trim();
                 }
 
+                // Ambil baris TUJUAN saja, abaikan TIPE TUJUAN : WOR - Workplace
                 if (line.includes('TUJUAN')) {
                     const lastIndex = line.lastIndexOf('TUJUAN');
                     const subStr = line.substring(lastIndex);
@@ -1942,44 +2014,61 @@
                     }
                 }
 
-                const trimmed = line.trim();
-                if (/^\d+\s+[a-zA-Z0-9\-_]+/.test(trimmed)) {
-                    const upperLine = trimmed.toUpperCase();
+                if (/^\d+\s+[A-Za-z0-9\-_]+/.test(line)) {
+                    const rowUpper = line.toUpperCase();
                     let barisGudang = dariGudangRaw;
-                    if (upperLine.includes('WH1-BLOK1') || upperLine.includes('WH1 BLOK1') || upperLine.includes('WH1-BLOK 1')) {
+
+                    if (/WH1[\s\-]*BLOK[\s\-]*1/.test(rowUpper)) {
                         barisGudang = 'WH1-BLOK1';
-                    } else if (upperLine.includes('WHNB-1') || upperLine.includes('WHNB 1')) {
+                    } else if (/WHNB[\s\-]*1/.test(rowUpper)) {
                         barisGudang = 'WHNB-1';
                     }
 
-                    const gudangTerdeteksi = normalisasiGudangTarget(barisGudang, '');
+                    const gudangTerdeteksi = String(
+                        normalisasiGudangTarget(barisGudang, '') || ''
+                    ).toUpperCase();
+
                     if (!isGudangDiizinkan(gudangTerdeteksi)) {
                         return;
                     }
 
-                    const tokens = trimmed.split(/\s+/);
-                    if (tokens.length >= 2) {
-                        const qtyTokenIndex = tokens.findIndex(t => /^\d+\/\d+\/\d+\/\d+$/.test(t) || (t.includes('/') && t.split('/').length === 4));
+                    const tokens = rowUpper.split(/\s+/);
+                    if (tokens.length >= 3) {
+                        const kode = tokens[1].trim().toUpperCase();
+                        let qtyToken = '';
 
-                        if (qtyTokenIndex !== -1) {
-                            const kode = tokens[1].trim().toUpperCase();
-                            const qtyParts = tokens[qtyTokenIndex].split('/').map(Number);
-
-                            if (kode) {
-                                const qtyKrt = qtyParts[0] || 0;
-                                const valBal = qtyParts[1] || 0;
-                                const valRtg = qtyParts[2] || 0;
-                                const valPcs = qtyParts[3] || 0;
-
-                                items[kode] = {
-                                    kodebarang: kode,
-                                    kodegudang: gudangTerdeteksi,
-                                    qty_b: qtyKrt,
-                                    sub_qty: { ball: valBal, rtg: valRtg, pcs: valPcs },
-                                    sub: { bal: valBal, rtg: valRtg, pcs: valPcs }
-                                };
-                                totalMuatDoc += qtyKrt;
+                        // Cari kuantitas 1 sampai 4 segmen angka (misal: 30, 3/0, 5/0/0, 15/0/0/0)
+                        for (let i = 2; i < tokens.length; i++) {
+                            const t = tokens[i].trim();
+                            if (/^\d+(?:\/\d+){0,3}$/.test(t)) {
+                                qtyToken = t;
+                                break;
                             }
+                        }
+
+                        if (kode && qtyToken) {
+                            const qtyParts = qtyToken.split('/').map(n => parseInt(n, 10) || 0);
+                            const qtyKrt = qtyParts[0] || 0;
+                            const valBal = qtyParts[1] || 0;
+                            const valRtg = qtyParts[2] || 0;
+                            const valPcs = qtyParts[3] || 0;
+
+                            items[kode] = {
+                                kodebarang: kode,
+                                kodegudang: gudangTerdeteksi,
+                                qty_b: qtyKrt,
+                                sub_qty: {
+                                    ball: valBal,
+                                    rtg: valRtg,
+                                    pcs: valPcs
+                                },
+                                sub: {
+                                    bal: valBal,
+                                    rtg: valRtg,
+                                    pcs: valPcs
+                                }
+                            };
+                            totalMuatDoc += qtyKrt;
                         }
                     }
                 }
@@ -1991,13 +2080,15 @@
             }
 
             if (!nomorDokumen) {
-                nomorDokumen = fileName.replace(/\.txt$/i, '').toUpperCase();
+                nomorDokumen = String(fileName || 'FDN').replace(/\.txt$/i, '').toUpperCase();
             }
             if (!tujuanRaw) {
                 tujuanRaw = 'STOCK POINT';
             }
 
-            const metaGudang = normalisasiGudangTarget(dariGudangRaw, GUDANG_DEFAULT_TARGET);
+            const metaGudang = String(
+                normalisasiGudangTarget(dariGudangRaw, GUDANG_DEFAULT_TARGET) || ''
+            ).toUpperCase();
 
             cacheCeklistFDN[nomorDokumen] = {
                 meta: {
