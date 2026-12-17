@@ -1,0 +1,2904 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Ceklist Muat - GUDANG WH-1</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <style>
+        .miui-custom-scroll::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        .miui-custom-scroll::-webkit-scrollbar-track {
+            background: rgba(251, 146, 60, 0.08);
+            border-radius: 9999px;
+        }
+        .miui-custom-scroll::-webkit-scrollbar-thumb {
+            background: rgba(234, 88, 12, 0.35);
+            border-radius: 9999px;
+        }
+        .miui-custom-scroll::-webkit-scrollbar-thumb:hover {
+            background: rgba(234, 88, 12, 0.55);
+        }
+        .miui-btn-back {
+            background: linear-gradient(to bottom, #4b4b4b, #2c2c2c);
+            border: 1px solid #1d1d1d;
+        }
+        .miui-btn-back:hover {
+            background: linear-gradient(to bottom, #575757, #353535);
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.98); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        .animate-fadeIn {
+            animation: fadeIn 0.16s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="bg-[#f4f4f4] text-slate-800 font-sans antialiased overflow-hidden">
+
+    <!-- ================= SUB-PAGE: CEKLIST MUAT ================= -->
+    <div id="subpage-ceklist-muat" class="fixed inset-0 bg-[#f4f4f4] z-[60] flex flex-col font-sans select-none overflow-hidden">
+
+        <!-- Header -->
+        <div class="w-full h-auto min-h-[50px] flex items-center justify-between px-3 shadow-md relative z-20"
+            style="background: linear-gradient(to bottom, #3c3c3c, #2a2a2a); border-bottom: 1px solid #1a1a1a;">
+            <div class="flex items-center gap-3 flex-wrap">
+                <div class="h-6 w-[1px] bg-white/10 mx-0.5"></div>
+                <h1 class="text-white font-bold text-[13px] tracking-wide drop-shadow-md flex items-center gap-2 flex-wrap">
+                    <span>Ceklist Muat</span>
+                    <span class="px-2 py-0.5 rounded bg-orange-600/90 text-white text-[10px] font-black tracking-wider">GUDANG WH-1</span>
+                    <span id="display-waktu-ceklist" class="text-orange-400 font-bold text-[12px]"></span>
+                </h1>
+            </div>
+
+            <!-- Tombol Arsip Ceklist di Pojok Kanan Header -->
+            <div class="relative">
+                <button type="button" onclick="togglePopoverArsipCeklist(event)" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-black uppercase text-white shadow-md transition-all active:scale-95"
+                    style="background: linear-gradient(to bottom, #ff8b00, #f36c00);">
+                    <i class="fa-solid fa-box-archive text-xs"></i>
+                    <span>Arsip Ceklist</span>
+                </button>
+
+                <!-- Popover Daftar Arsip Ceklist Berdasarkan Tanggal -->
+                <div id="popover-arsip-ceklist" class="hidden absolute right-0 mt-2 w-[500px] max-w-[92vw] h-[600px] max-h-[82vh] bg-white rounded-xl shadow-2xl border border-orange-300 p-3 z-50 text-slate-700 font-sans flex flex-col">
+                    <div class="flex items-center justify-between pb-2 mb-2 border-b border-orange-200 flex-shrink-0">
+                        <span class="text-[11px] font-black uppercase text-orange-700">Riwayat Arsip Cetak (WHNB-1 &amp; WH1-BLOK1)</span>
+                        <button type="button" onclick="togglePopoverArsipCeklist(event)" class="text-slate-400 hover:text-slate-700 text-xs font-bold">✕</button>
+                    </div>
+
+                    <div id="container-list-arsip-ceklist" class="flex-1 overflow-y-auto miui-custom-scroll space-y-2 text-xs pr-1">
+                        <div class="text-slate-400 italic text-[10px] text-center py-4">Belum ada riwayat arsip tersimpan...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Konten Utama: 2 Panel (Kiri 60% & Kanan 40%) -->
+        <div class="flex-1 flex flex-col lg:flex-row overflow-hidden p-3 gap-3">
+
+            <!-- PANEL KIRI (60%): Kompak & Padat Informasi -->
+            <div class="w-full lg:w-[60%] bg-white rounded-xl shadow-sm border border-orange-500 p-3 flex flex-col justify-between overflow-y-auto miui-custom-scroll space-y-3">
+                <div class="space-y-2.5">
+
+                    <!-- Baris Tombol Import & Cetak (3 Kolom) -->
+                    <div class="border border-orange-300 rounded-lg p-2 bg-slate-50 space-y-1.5">
+                        <div class="flex items-center justify-between gap-2 flex-wrap">
+                            <label class="text-[9px] font-black text-slate-500 uppercase tracking-wider block">
+                                Pilih Data Ceklist Muat (Gudang Aktif: WHNB-1 / WH1-BLOK1):
+                            </label>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button type="button" onclick="importFDN()" class="bg-amber-600 hover:bg-amber-700 text-white py-1.5 px-2 rounded-lg font-black text-[10px] uppercase transition shadow flex items-center justify-center">
+                                <i class="fa-solid fa-cloud-arrow-down mr-1"></i> Import FDN
+                            </button>
+                            <button type="button" onclick="cetakCeklistMuat()" class="bg-slate-800 hover:bg-slate-900 text-white py-1.5 px-2 rounded-lg font-black text-[10px] uppercase transition shadow flex items-center justify-center">
+                                <i class="fa-solid fa-print mr-1"></i> Cetak
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Panel Paste Data Bosnet & Tombol Aksi -->
+                    <div class="border border-orange-300 rounded-lg p-2 bg-slate-50 space-y-1.5">
+                        <label class="text-[9px] font-black text-slate-500 uppercase tracking-wider block">
+                            Pastekan Data Bosnet (WHNB-1 / WH1-BLOK1):
+                        </label>
+
+                        <div class="flex gap-2 items-center">
+                            <textarea id="ta-bosnet-meta"
+                                class="w-full h-[32px] p-1.5 bg-white border border-orange-300 rounded text-[10px] font-medium text-slate-700 focus:border-orange-500 outline-none transition-all resize-none shadow-inner"
+                                placeholder="Paste Data Konfirmasi DO/DN di sini (Contoh: DO-HO001-... - Nama Customer - Tanggal)..."></textarea>
+
+                            <button type="button" onclick="prosesDataGudangTarget()" class="h-[32px] px-3 bg-orange-600 hover:bg-orange-700 text-white rounded font-black text-[9px] uppercase tracking-wider flex items-center justify-center gap-1 shadow transition flex-shrink-0">
+                                <i class="fa-solid fa-paste"></i> Proses Data Bosnet
+                            </button>
+                        </div>
+
+                        <div>
+                            <textarea id="ta-bosnet-input"
+                                class="w-full h-[85px] p-2 bg-white border border-orange-300 rounded text-[10px] font-medium text-slate-700 focus:border-orange-500 outline-none transition-all resize-none shadow-inner"
+                                placeholder="Paste baris detail item WHNB-1 atau WH1-BLOK1 di sini..."></textarea>
+                        </div>
+                    </div>
+
+                    <!-- Panel Daftar Nomor FDN / Tujuan -->
+                    <div class="border border-orange-300 rounded-lg p-2 bg-slate-50 space-y-1">
+                        <label class="text-[9px] font-black text-slate-500 uppercase tracking-wider block">Daftar Nomor FDN / DO</label>
+                        <div id="container-list-fdn-ceklist" class="w-full h-[130px] max-h-[130px] bg-white border border-orange-300 rounded p-1.5 overflow-y-auto miui-custom-scroll text-[10px] font-mono text-slate-700 shadow-inner">
+                            <div class="text-slate-400 text-xs">Belum ada data DO atau FDN diimport...</div>
+                        </div>
+                    </div>
+
+                    <!-- Panel Grup TITIPAN -->
+                    <div class="border border-orange-300 rounded-lg p-2 bg-orange-50/40 space-y-2 relative">
+                        <h4 class="text-[9px] font-black text-slate-500 uppercase tracking-wider">Tambahkan Titipan:</h4>
+
+                        <div class="grid grid-cols-3 gap-1.5">
+                            <button type="button" onclick="bukaPopoverTitipan('PROMOSI', event)" class="bg-orange-600 hover:bg-orange-700 text-white py-1.5 px-2 rounded-lg font-black text-[10px] uppercase transition shadow text-center">
+                                PROMOSI
+                            </button>
+                            <button type="button" onclick="bukaPopoverTitipan('HRD', event)" class="bg-orange-600 hover:bg-orange-700 text-white py-1.5 px-2 rounded-lg font-black text-[10px] uppercase transition shadow text-center">
+                                HRD / ATK
+                            </button>
+                            <button type="button" onclick="bukaPopoverTitipan('TINGGALAN', event)" class="bg-orange-600 hover:bg-orange-700 text-white py-1.5 px-2 rounded-lg font-black text-[10px] uppercase transition shadow text-center">
+                                TINGGALAN
+                            </button>
+                        </div>
+
+                        <div id="container-list-titipan" class="w-full h-[175px] max-h-[175px] bg-white border border-orange-300 rounded p-1.5 overflow-y-auto miui-custom-scroll text-[10px] font-mono text-slate-700 shadow-inner space-y-1">
+                            <div class="text-slate-400 text-xs">Belum ada item titipan ditambahkan...</div>
+                        </div>
+                    </div>
+
+                    <!-- Popover Input Titipan -->
+                    <div id="popover-form-titipan" class="hidden fixed bg-white rounded-xl shadow-2xl border border-orange-300 p-3 z-[80] w-64 text-slate-700 font-sans">
+                        <div class="flex items-center justify-between pb-2 mb-2 border-b border-orange-200">
+                            <span id="judul-popover-titipan" class="text-[11px] font-black uppercase text-orange-700">Tambah Titipan</span>
+                            <button type="button" onclick="tutupPopoverTitipan()" class="text-slate-400 hover:text-slate-600 text-xs font-bold"><i class="fa-solid fa-xmark"></i></button>
+                        </div>
+                        <div class="space-y-2 text-xs">
+                            <div>
+                                <label class="text-[9px] font-bold text-slate-500 uppercase block mb-0.5">Nama Barang / Keterangan</label>
+                                <input type="text" id="input-nama-titipan" class="w-full p-1.5 border border-orange-300 rounded text-xs uppercase focus:border-orange-500 outline-none" placeholder="Ketik nama barang...">
+                            </div>
+                            <div>
+                                <label class="text-[9px] font-bold text-slate-500 uppercase block mb-0.5">Qty</label>
+                                <input type="number" id="input-qty-titipan" class="w-full p-1.5 border border-orange-300 rounded text-xs font-medium focus:border-orange-500 outline-none" value="1" min="1" placeholder="KETIK JUMLAH QTY...">
+                            </div>
+                            <button type="button" onclick="simpanDataTitipan()" class="w-full bg-orange-600 hover:bg-orange-700 text-white py-1.5 rounded font-black text-[10px] uppercase tracking-wider shadow transition mt-1">
+                                Simpan Item Titipan
+                            </button>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- PANEL KANAN (40%): Tabel Item Barang & Ringkasan Kelompok -->
+            <div class="w-full lg:w-[40%] bg-white rounded-xl shadow-sm border border-orange-500 p-3 flex flex-col overflow-hidden">
+                <div class="flex items-center justify-between mb-2 gap-2 flex-wrap">
+                    <h3 class="text-[10px] font-black text-slate-700 uppercase tracking-wider">Item Barang Muat (WHNB-1 / WH1-BLOK1)</h3>
+                    <span id="info-total-muat-keseluruhan" class="text-[10px] font-black text-orange-600 bg-orange-100 px-2 py-0.5 rounded shadow-inner">
+                        TOTAL MUAT KESELURUHAN: 0 KRT [0 Item]
+                    </span>
+                </div>
+
+                <div class="flex-1 overflow-x-auto overflow-y-auto miui-custom-scroll border border-orange-200 rounded-lg mb-2">
+                    <table class="w-full text-left border-collapse text-[10px]">
+                        <thead>
+                            <tr class="bg-orange-100 text-slate-700 uppercase font-black sticky top-0 z-10">
+                                <th class="p-1.5 border bg-orange-100">KODE BARANG</th>
+                                <th class="p-1.5 border text-center bg-orange-100">QTY</th>
+                                <th class="p-1.5 border text-center bg-orange-100">GUDANG</th>
+                                <th class="p-1.5 border bg-orange-100">NO. DO/FDN</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabel-item-ceklist-body">
+                            <tr>
+                                <td colspan="4" class="p-3 text-center text-slate-400 text-xs">Belum ada data barang</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Modal Alert / Confirm Global -->
+    <div id="miui-global-alert" class="hidden fixed inset-0 bg-black/50 z-[9999] flex items-center justify-center p-4 font-sans">
+        <div onclick="event.stopPropagation()" class="bg-white rounded-xl shadow-2xl border border-orange-300 w-full max-w-md overflow-hidden animate-fadeIn">
+            <div class="bg-gradient-to-b from-[#3c3c3c] to-[#2a2a2a] text-white px-4 py-2.5 flex items-center justify-between">
+                <span class="text-xs font-black uppercase tracking-wider text-orange-400">Informasi Sistem</span>
+                <button type="button" onclick="document.getElementById('miui-global-alert').classList.add('hidden')" class="text-slate-300 hover:text-white text-sm font-bold">✕</button>
+            </div>
+            <div id="miui-alert-message" class="p-4 text-xs text-slate-700 font-medium leading-relaxed"></div>
+            <div id="miui-container-ok" class="px-4 py-2.5 bg-slate-50 border-t flex justify-end">
+                <button type="button" id="miui-btn-ok" onclick="document.getElementById('miui-global-alert').classList.add('hidden')" class="px-4 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs font-black uppercase">OK</button>
+            </div>
+            <div id="miui-container-confirm" class="hidden px-4 py-2.5 bg-slate-50 border-t flex justify-end gap-2">
+                <button type="button" id="miui-btn-tidak" class="px-3.5 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-black uppercase">Batal</button>
+                <button type="button" id="miui-btn-ya" class="px-4 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs font-black uppercase">Ya, Proses</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================
+        // KONFIGURASI GUDANG TARGET & INDEXEDDB LOKAL
+        // =========================================================
+        const GUDANG_TARGET_LIST = ['WHNB-1', 'WH1-BLOK1'];
+        const GUDANG_DEFAULT_TARGET = 'WHNB-1';
+
+        function isGudangDiizinkan(kodeGudang) {
+            const clean = String(kodeGudang || '').trim().toUpperCase();
+            return GUDANG_TARGET_LIST.includes(clean);
+        }
+
+        function normalisasiGudangTarget(kodeGudang, fallback = GUDANG_DEFAULT_TARGET) {
+            const clean = String(kodeGudang || '').trim().toUpperCase();
+            if (GUDANG_TARGET_LIST.includes(clean)) return clean;
+            if (clean.includes('WH1') || clean.includes('BLOK1') || clean.includes('BLOK 1')) return 'WH1-BLOK1';
+            if (clean.includes('WHNB-1') || clean.includes('WHNB 1') || clean.includes('NON WMS')) return 'WHNB-1';
+            return fallback;
+        }
+
+        const IDB_DB_NAME = 'CeklistMuatWH1_DB';
+        const IDB_DB_VERSION = 1;
+        const IDB_STORES = ['ceklist_do', 'ceklist_fdn'];
+        let _idbInstance = null;
+
+        function openLocalDB() {
+            return new Promise((resolve, reject) => {
+                if (_idbInstance) {
+                    resolve(_idbInstance);
+                    return;
+                }
+                if (!window.indexedDB) {
+                    reject(new Error("Browser tidak mendukung IndexedDB."));
+                    return;
+                }
+                const req = window.indexedDB.open(IDB_DB_NAME, IDB_DB_VERSION);
+                req.onupgradeneeded = function(event) {
+                    const db = event.target.result;
+                    IDB_STORES.forEach((storeName) => {
+                        if (!db.objectStoreNames.contains(storeName)) {
+                            db.createObjectStore(storeName, { keyPath: 'id' });
+                        }
+                    });
+                };
+                req.onsuccess = function(event) {
+                    _idbInstance = event.target.result;
+                    resolve(_idbInstance);
+                };
+                req.onerror = function(event) {
+                    reject(event.target.error || new Error("Gagal membuka IndexedDB."));
+                };
+            });
+        }
+
+        function idbGet(storeName, key) {
+            return openLocalDB().then((db) => new Promise((resolve, reject) => {
+                const tx = db.transaction(storeName, 'readonly');
+                const store = tx.objectStore(storeName);
+                const req = store.get(key);
+                req.onsuccess = () => resolve(req.result ? req.result.data : null);
+                req.onerror = () => reject(req.error);
+            }));
+        }
+
+        function idbSet(storeName, key, value) {
+            return openLocalDB().then((db) => new Promise((resolve, reject) => {
+                const tx = db.transaction(storeName, 'readwrite');
+                const store = tx.objectStore(storeName);
+                const req = store.put({ id: key, data: value });
+                req.onsuccess = () => resolve(true);
+                req.onerror = () => reject(req.error);
+            }));
+        }
+
+        function idbDelete(storeName, key) {
+            return openLocalDB().then((db) => new Promise((resolve, reject) => {
+                const tx = db.transaction(storeName, 'readwrite');
+                const store = tx.objectStore(storeName);
+                const req = store.delete(key);
+                req.onsuccess = () => resolve(true);
+                req.onerror = () => reject(req.error);
+            }));
+        }
+
+        function idbGetAllEntries(storeName) {
+            return openLocalDB().then((db) => new Promise((resolve, reject) => {
+                const tx = db.transaction(storeName, 'readonly');
+                const store = tx.objectStore(storeName);
+                const req = store.getAll();
+                req.onsuccess = () => resolve(req.result || []);
+                req.onerror = () => reject(req.error);
+            }));
+        }
+
+        function createSnapshotFromEntries(entries) {
+            const map = new Map();
+            (entries || []).forEach((rec) => {
+                if (rec && rec.id) {
+                    map.set(rec.id, rec.data || {});
+                }
+            });
+            return {
+                exists: () => map.size > 0,
+                forEach: (cb) => {
+                    map.forEach((val, key) => {
+                        cb({
+                            key,
+                            val: () => val
+                        });
+                    });
+                }
+            };
+        }
+
+        window.miuiAlert = function(pesan) {
+            const modal = document.getElementById('miui-global-alert');
+            const msgEl = document.getElementById('miui-alert-message');
+            const okBox = document.getElementById('miui-container-ok');
+            const confirmBox = document.getElementById('miui-container-confirm');
+            if (!modal || !msgEl) {
+                alert(pesan);
+                return;
+            }
+            msgEl.innerHTML = String(pesan || '').replace(/ /g, '<br>');
+            if (okBox) okBox.classList.remove('hidden');
+            if (confirmBox) confirmBox.classList.add('hidden');
+            modal.classList.remove('hidden');
+        };
+
+        window.miuiConfirm = function(pesan, onYes) {
+            const modal = document.getElementById('miui-global-alert');
+            const msgEl = document.getElementById('miui-alert-message');
+            const okBox = document.getElementById('miui-container-ok');
+            const confirmBox = document.getElementById('miui-container-confirm');
+            const btnYa = document.getElementById('miui-btn-ya');
+            const btnTidak = document.getElementById('miui-btn-tidak');
+
+            if (!modal || !msgEl || !confirmBox || !btnYa || !btnTidak) {
+                if (confirm(pesan) && typeof onYes === 'function') onYes();
+                return;
+            }
+
+            msgEl.innerHTML = String(pesan || '').replace(/ /g, '<br>');
+            if (okBox) okBox.classList.add('hidden');
+            confirmBox.classList.remove('hidden');
+            modal.classList.remove('hidden');
+
+            const newBtnYa = btnYa.cloneNode(true);
+            const newBtnTidak = btnTidak.cloneNode(true);
+            btnYa.parentNode.replaceChild(newBtnYa, btnYa);
+            btnTidak.parentNode.replaceChild(newBtnTidak, btnTidak);
+
+            newBtnYa.addEventListener('click', function() {
+                modal.classList.add('hidden');
+                if (typeof onYes === 'function') onYes();
+            });
+            newBtnTidak.addEventListener('click', function() {
+                modal.classList.add('hidden');
+            });
+        };
+
+        window.tutupSubPageCeklistMuat = function() {
+            const el = document.getElementById('subpage-ceklist-muat');
+            if (el) el.classList.add('hidden');
+        };
+
+        // =========================================================
+        // MODUL CEKLIST MUAT (WHNB-1 & WH1-BLOK1)
+        // =========================================================
+        let waktuIntervalId = null;
+
+        window.initCeklistMuat = function() {
+            openLocalDB().then(() => {
+                console.log("Modul Ceklist Muat (WHNB-1 & WH1-BLOK1) + IndexedDB Siap.");
+            }).catch(err => console.error("Gagal membuka IndexedDB:", err));
+            updateWaktuCeklist();
+            if (!waktuIntervalId) {
+                waktuIntervalId = setInterval(updateWaktuCeklist, 1000);
+            }
+        };
+
+        function updateWaktuCeklist() {
+            const el = document.getElementById('display-waktu-ceklist');
+            if (!el) return;
+
+            const sekarang = new Date();
+            const optionsHari = { weekday: 'long', timeZone: 'Asia/Jakarta' };
+            const hari = sekarang.toLocaleDateString('id-ID', optionsHari);
+
+            const tgl = String(sekarang.getDate()).padStart(2, '0');
+            const bln = String(sekarang.getMonth() + 1).padStart(2, '0');
+            const thn = sekarang.getFullYear();
+
+            const jam = String(sekarang.getHours()).padStart(2, '0');
+            const menit = String(sekarang.getMinutes()).padStart(2, '0');
+            const detik = String(sekarang.getSeconds()).padStart(2, '0');
+
+            el.innerText = `[ ${hari}, ${tgl}/${bln}/${thn} | ${jam}:${menit}:${detik} WIB ]`;
+        }
+
+        window.togglePopoverArsipCeklist = function(event) {
+            if (event) event.stopPropagation();
+            const popover = document.getElementById('popover-arsip-ceklist');
+            if (!popover) return;
+
+            const isHidden = popover.classList.contains('hidden');
+            popover.classList.toggle('hidden');
+
+            if (isHidden) {
+                renderRiwayatArsipCetak();
+            }
+        };
+
+        window.addEventListener('click', function(e) {
+            const popover = document.getElementById('popover-arsip-ceklist');
+            if (popover && !popover.classList.contains('hidden')) {
+                const btnArsip = e.target.closest('button[onclick*="togglePopoverArsipCeklist"]');
+                if (!popover.contains(e.target) && !btnArsip) {
+                    popover.classList.add('hidden');
+                }
+            }
+
+            const popoverTitipan = document.getElementById('popover-form-titipan');
+            if (popoverTitipan && !popoverTitipan.classList.contains('hidden')) {
+                const btnTitipan = e.target.closest('button[onclick*="bukaPopoverTitipan"]');
+                if (!popoverTitipan.contains(e.target) && !btnTitipan) {
+                    popoverTitipan.classList.add('hidden');
+                }
+            }
+        });
+
+        window.cacheArsipCetakGlobal = { do: null, fdn: null };
+
+        window.renderRiwayatArsipCetak = function() {
+            const container = document.getElementById('container-list-arsip-ceklist');
+            if (!container) return;
+
+            if (!window.cacheArsipCetakGlobal.do || !window.cacheArsipCetakGlobal.fdn) {
+                container.innerHTML = `<div class="text-slate-400 italic text-[10px] text-center py-4">Memuat data arsip lokal...</div>`;
+
+                Promise.all([
+                    idbGetAllEntries('ceklist_do'),
+                    idbGetAllEntries('ceklist_fdn')
+                ]).then(([entriesDO, entriesFDN]) => {
+                    window.cacheArsipCetakGlobal.do = createSnapshotFromEntries(entriesDO);
+                    window.cacheArsipCetakGlobal.fdn = createSnapshotFromEntries(entriesFDN);
+                    buildArsipUIAndFilter();
+                }).catch((err) => {
+                    console.error("Gagal membaca data arsip dari IndexedDB:", err);
+                    container.innerHTML = `<div class="text-red-400 italic text-[10px] text-center py-4">Gagal memuat riwayat arsip lokal.</div>`;
+                });
+            } else {
+                buildArsipUIAndFilter();
+            }
+        };
+
+        window.buildArsipUIAndFilter = function() {
+            const container = document.getElementById('container-list-arsip-ceklist');
+            if (!container) return;
+
+            const snapshotDO = window.cacheArsipCetakGlobal.do;
+            const snapshotFDN = window.cacheArsipCetakGlobal.fdn;
+
+            const searchInput = document.getElementById('search-arsip-input');
+            const searchText = searchInput ? searchInput.value.toLowerCase().trim() : '';
+
+            const dateInput = document.getElementById('filter-tanggal-arsip-input');
+            const selectedDateValue = dateInput ? dateInput.value : '';
+
+            let targetDateStr = '';
+            let labelTanggalDisplay = 'Semua Tanggal 📅';
+
+            if (selectedDateValue) {
+                const [y, m, d] = selectedDateValue.split('-');
+                targetDateStr = `${d}/${m}/${y}`;
+                labelTanggalDisplay = `${targetDateStr} 📅`;
+            }
+
+            let rawGroups = {};
+            let hasData = false;
+
+            function getSortableDateKey(tglStr) {
+                if (!tglStr || tglStr === 'N/A') return '00000000';
+                const parts = tglStr.split('/');
+                if (parts.length === 3) {
+                    return `${parts[2]}${parts[1]}${parts[0]}`;
+                }
+                return '00000000';
+            }
+
+            function addToRawGroup(tgl, customer, noBuktiList, itemHtml, totalKrtVal) {
+                if (targetDateStr && tgl !== targetDateStr) return;
+
+                if (searchText) {
+                    const matchCustomer = customer.toLowerCase().includes(searchText);
+                    const matchNoBukti = noBuktiList.some(nb => nb.toLowerCase().includes(searchText));
+                    if (!matchCustomer && !matchNoBukti) return;
+                }
+
+                const dateKey = tgl || 'TANGGAL LAINNYA';
+                if (!rawGroups[dateKey]) {
+                    rawGroups[dateKey] = {
+                        sortKey: getSortableDateKey(tgl),
+                        items: [],
+                        totalMuatHarian: 0
+                    };
+                }
+                rawGroups[dateKey].items.push(itemHtml);
+                rawGroups[dateKey].totalMuatHarian += Number(totalKrtVal || 0);
+            }
+
+            if (snapshotDO && snapshotDO.exists()) {
+                snapshotDO.forEach((childSnap) => {
+                    const muatId = childSnap.key;
+                    const val = childSnap.val();
+                    const meta = val.meta || {};
+                    const tgl = meta.tgl || 'N/A';
+                    const customer = meta.namacustomer || muatId;
+                    const totalKeseluruhan = Number(val.total_muat_keseluruhan || 0);
+
+                    const listNoDO = Object.keys(val).filter(k => k !== 'meta' && k !== 'titipan' && k !== 'total_muat_keseluruhan' && k !== 'rekap');
+                    let badgeInfoItems = [];
+                    if (listNoDO.length > 0) badgeInfoItems.push(`No DO: ${listNoDO.join(', ')}`);
+
+                    const titipanObj = val.titipan || {};
+                    const kategoriTitipanKeys = Object.keys(titipanObj);
+                    if (kategoriTitipanKeys.length > 0) {
+                        badgeInfoItems.push(kategoriTitipanKeys.map(k => k.toUpperCase()).join(', '));
+                    }
+
+                    const badgeText = badgeInfoItems.length > 0 ? badgeInfoItems.join(' | ') : '-';
+
+                    let totalItemDO = 0;
+                    listNoDO.forEach(noDoKey => {
+                        const itemDOObj = val[noDoKey]?.data || {};
+                        totalItemDO += Object.keys(itemDOObj).length;
+                    });
+
+                    const cardHtml = `
+                        <div onclick="previewArsipDetail('do', '${muatId}')" class="bg-orange-50/50 hover:bg-orange-100/70 border border-orange-200 rounded-lg p-2 transition cursor-pointer mb-1.5">
+                            <div class="flex items-center justify-between font-bold text-slate-800 text-[11px] mb-1">
+                                <span class="truncate text-orange-600 pr-2">[DO] ${customer}</span>
+                                <span class="bg-orange-600 text-white px-1.5 py-0.5 rounded text-[9px] font-black shrink-0">${totalKeseluruhan} KRT</span>
+                            </div>
+                            <div class="flex items-center justify-between text-[10px] text-slate-500 font-mono">
+                                <span class="truncate">${badgeText}</span>
+                                <span class="text-[9px] font-bold text-slate-400 shrink-0">(${totalItemDO} Item)</span>
+                            </div>
+                        </div>
+                    `;
+                    addToRawGroup(tgl, customer, listNoDO, cardHtml, totalKeseluruhan);
+                });
+            }
+
+            if (snapshotFDN && snapshotFDN.exists()) {
+                snapshotFDN.forEach((childSnap) => {
+                    const muatId = childSnap.key;
+                    const val = childSnap.val();
+                    const meta = val.meta || {};
+                    const tgl = meta.tgl || 'N/A';
+                    const customer = meta.namacustomer || muatId;
+                    const totalKeseluruhan = Number(val.total_muat_keseluruhan || 0);
+
+                    const listNoFDN = Object.keys(val).filter(k => k !== 'meta' && k !== 'titipan' && k !== 'total_muat_keseluruhan' && k !== 'rekap');
+                    let badgeInfoItemsFDN = [];
+                    if (listNoFDN.length > 0) badgeInfoItemsFDN.push(`No FDN: ${listNoFDN.join(', ')}`);
+
+                    const titipanObjFDN = val.titipan || {};
+                    const kategoriTitipanKeysFDN = Object.keys(titipanObjFDN);
+                    if (kategoriTitipanKeysFDN.length > 0) {
+                        badgeInfoItemsFDN.push(kategoriTitipanKeysFDN.map(k => k.toUpperCase()).join(', '));
+                    }
+
+                    const badgeTextFDN = badgeInfoItemsFDN.length > 0 ? badgeInfoItemsFDN.join(' | ') : '-';
+
+                    let totalItemFDN = 0;
+                    listNoFDN.forEach(noFdnKey => {
+                        const itemFDNObj = val[noFdnKey]?.data || {};
+                        totalItemFDN += Object.keys(itemFDNObj).length;
+                    });
+
+                    const cardHtml = `
+                        <div onclick="previewArsipDetail('fdn', '${muatId}')" class="bg-slate-50/80 hover:bg-slate-100/90 border border-slate-300 rounded-lg p-2 transition cursor-pointer mb-1.5">
+                            <div class="flex items-center justify-between font-bold text-slate-800 text-[11px] mb-1">
+                                <span class="truncate text-slate-600 pr-2">[FDN] ${customer}</span>
+                                <span class="bg-slate-600 text-white px-1.5 py-0.5 rounded text-[9px] font-black shrink-0">${totalKeseluruhan} KRT</span>
+                            </div>
+                            <div class="flex items-center justify-between text-[10px] text-slate-500 font-mono">
+                                <span class="truncate">${badgeTextFDN}</span>
+                                <span class="text-[9px] font-bold text-slate-400 shrink-0">(${totalItemFDN} Item)</span>
+                            </div>
+                        </div>
+                    `;
+                    addToRawGroup(tgl, customer, listNoFDN, cardHtml, totalKeseluruhan);
+                });
+            }
+
+            const sortedDates = Object.keys(rawGroups).sort((a, b) => {
+                return rawGroups[b].sortKey.localeCompare(rawGroups[a].sortKey);
+            });
+
+            sortedDates.forEach(dateKey => {
+                if (rawGroups[dateKey].items.length > 0) hasData = true;
+            });
+
+            let headerFilterHtml = `
+                <div class="bg-orange-50 border border-orange-200 rounded p-1.5 mb-2.5 sticky top-0 z-10 shadow-sm flex items-center gap-1.5 text-[10px]">
+                    <span class="font-bold text-orange-800 uppercase shrink-0 text-[9px]">FILTER TANGGAL/CARI:</span>
+
+                    <div class="relative flex-1 min-w-0 flex items-center">
+                        <input type="text" id="search-arsip-input" value="${searchText}" oninput="buildArsipUIAndFilter()" placeholder="Cari Customer / No DO / No FDN..." class="w-full text-[10px] border border-orange-300 rounded px-2 py-0.5 text-slate-700 focus:outline-none focus:border-orange-500 bg-white truncate">
+                        ${searchText ? `<button type="button" onclick="event.stopPropagation(); clearSearchArsip();" class="absolute right-1 text-[9px] text-slate-400 hover:text-slate-600 font-bold px-1" title="Clear">✕</button>` : ''}
+                    </div>
+
+                    <div class="h-4 border-r border-orange-200 shrink-0"></div>
+
+                    <div class="relative shrink-0 flex items-center">
+                        <button type="button" class="bg-white border border-orange-300 hover:border-orange-500 text-slate-700 rounded px-2 py-0.5 font-mono text-[10px] font-bold flex items-center space-x-1 shadow-sm">
+                            <span>${labelTanggalDisplay}</span>
+                        </button>
+                        <input type="date" id="filter-tanggal-arsip-input" value="${selectedDateValue}" onchange="buildArsipUIAndFilter()" class="absolute inset-0 opacity-0 cursor-pointer w-full h-full">
+                    </div>
+
+                    ${selectedDateValue ? `
+                        <button type="button" onclick="event.stopPropagation(); resetFilterArsip();" class="text-[9px] bg-slate-200 hover:bg-slate-300 text-slate-600 px-1.5 py-0.5 rounded font-bold transition shrink-0" title="Reset ke Semua Tanggal">✕</button>
+                    ` : ''}
+                </div>
+            `;
+
+            if (!hasData) {
+                container.innerHTML = headerFilterHtml + `<div class="text-slate-400 italic text-[10px] text-center py-6">Tidak ada riwayat arsip yang sesuai...</div>`;
+                return;
+            }
+
+            let finalHtml = headerFilterHtml;
+
+            sortedDates.forEach((tanggal) => {
+                const groupData = rawGroups[tanggal];
+                if (groupData.items.length > 0) {
+                    let totalMuatHariIni = groupData.totalMuatHarian || 0;
+                    finalHtml += `
+                        <div class="mb-3">
+                            <div class="text-[10px] font-black text-slate-700 bg-slate-300 px-2 py-0.5 rounded mb-1.5 uppercase tracking-wider flex items-center justify-between">
+                                <span>📅 ${tanggal}</span>
+                                <span class="text-[10px] font-bold text-slate-700">
+                                    ${groupData.items.length} Dokumen &nbsp;|&nbsp; Total Muat : ${totalMuatHariIni} KRT
+                                </span>
+                            </div>
+                            <div>${groupData.items.join('')}</div>
+                        </div>
+                    `;
+                }
+            });
+
+            container.innerHTML = finalHtml;
+
+            if (searchText) {
+                const currentSearchInput = document.getElementById('search-arsip-input');
+                if (currentSearchInput) {
+                    currentSearchInput.focus();
+                    currentSearchInput.setSelectionRange(currentSearchInput.value.length, currentSearchInput.value.length);
+                }
+            }
+        };
+
+        window.clearSearchArsip = function() {
+            const searchInput = document.getElementById('search-arsip-input');
+            if (searchInput) {
+                searchInput.value = '';
+                searchInput.focus();
+            }
+            buildArsipUIAndFilter();
+        };
+
+        window.resetFilterArsip = function() {
+            const filterInput = document.getElementById('filter-tanggal-arsip-input');
+            if (filterInput) {
+                filterInput.value = '';
+            }
+            buildArsipUIAndFilter();
+        };
+
+        window.invalidateArsipCache = function() {
+            window.cacheArsipCetakGlobal = { do: null, fdn: null };
+        };
+
+        window.previewArsipDetail = function(kategori, muatId) {
+            const storeName = String(kategori).toLowerCase().includes('do') ? 'ceklist_do' : 'ceklist_fdn';
+
+            idbGet(storeName, muatId).then((data) => {
+                if (!data) {
+                    miuiAlert("Data arsip tidak ditemukan di IndexedDB lokal!");
+                    return;
+                }
+
+                const meta = data.meta || {};
+                const customer = meta.namacustomer || muatId;
+                const tanggal = meta.tgl || '-';
+                const totalAll = data.total_muat_keseluruhan || 0;
+
+                const keysNoBukti = Object.keys(data).filter(k => k !== 'meta' && k !== 'titipan' && k !== 'total_muat_keseluruhan' && k !== 'rekap');
+                const titipanObj = data.titipan || {};
+                let fdnGabunganItems = {};
+                let titipanMurniObj = {};
+
+                Object.keys(titipanObj).forEach(kategoriKey => {
+                    if (kategoriKey.toUpperCase() === 'FDN_GABUNGAN') {
+                        fdnGabunganItems = titipanObj[kategoriKey];
+                    } else {
+                        titipanMurniObj[kategoriKey] = titipanObj[kategoriKey];
+                    }
+                });
+
+                const hasTitipanMurni = Object.keys(titipanMurniObj).length > 0;
+                const hasFdnGabungan = Object.keys(fdnGabunganItems).length > 0;
+
+                let optionsDropdownHtml = `<option value="semua">-- Hapus Semua Arsip --</option>`;
+                keysNoBukti.forEach(k => {
+                    const noBuktiVal = data[k]?.meta?.nobukti || k;
+                    optionsDropdownHtml += `<option value="${k}">Hapus: ${noBuktiVal}</option>`;
+                });
+                if (hasTitipanMurni || hasFdnGabungan) {
+                    optionsDropdownHtml += `<option value="titipan">Hapus Data Titipan / Gabungan Saja</option>`;
+                }
+
+                let modalEl = document.getElementById('modal-detail-arsip');
+                if (!modalEl) {
+                    modalEl = document.createElement('div');
+                    modalEl.id = 'modal-detail-arsip';
+                    modalEl.className = 'fixed inset-0 bg-black/50 z-[9999] flex items-center justify-center p-4 font-sans';
+                    document.body.appendChild(modalEl);
+                }
+
+                let contentHtml = `
+                    <div onclick="event.stopPropagation()" class="bg-white rounded-xl shadow-2xl border border-orange-300 w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden animate-fadeIn">
+                        <div class="bg-gradient-to-b from-[#323232] to-[#202020] text-white p-3 flex justify-between items-center flex-shrink-0">
+                            <div>
+                                <div class="text-[16px] font-black uppercase tracking-wider">DETAIL ARSIP ${kategori.toUpperCase()}</div>
+                                <div class="text-[15px] text-orange-400 opacity-100">Tujuan: ${customer} | Tanggal: ${tanggal}</div>
+                            </div>
+                            <button type="button" onclick="document.getElementById('modal-detail-arsip').remove()" class="text-white hover:text-red-400 font-bold text-lg">✕</button>
+                        </div>
+
+                        <div class="p-4 overflow-y-auto space-y-4 text-xs flex-1 miui-custom-scroll">
+                            <div class="bg-slate-50 border border-slate-200 rounded p-2.5">
+                                <div class="font-bold text-slate-700 mb-2">Daftar Nomor ${kategori.toUpperCase()} &amp; Item Barang (WHNB-1 &amp; WH1-BLOK1):</div>
+                                <div class="space-y-3">
+                `;
+
+                keysNoBukti.forEach((noBuktiKey) => {
+                    const doObj = data[noBuktiKey];
+                    const doMeta = doObj.meta || {};
+                    const items = doObj.data || {};
+                    const jumlahItem = Object.keys(items).length;
+
+                    let mainItemsRowsHtml = '';
+                    let subQtyRowsHtml = '';
+                    let hasSubQty = false;
+
+                    Object.keys(items).forEach((kbKey) => {
+                        const item = items[kbKey];
+                        const gdgItem = normalisasiGudangTarget(item.kodegudang, GUDANG_DEFAULT_TARGET);
+                        mainItemsRowsHtml += `
+                            <tr class="border-b border-slate-100">
+                                <td class="py-1 text-[11px] font-mono font-bold text-slate-700">${item.kodebarang || kbKey}</td>
+                                <td class="py-1 text-[11px] text-center text-slate-500">${gdgItem}</td>
+                                <td class="py-1 text-[11px] text-right font-bold text-orange-600">${item.qty_b || 0}</td>
+                            </tr>
+                        `;
+
+                        const subQ = item.sub_qty;
+                        if (subQ && (Number(subQ.ball) > 0 || Number(subQ.rtg) > 0 || Number(subQ.pcs) > 0)) {
+                            hasSubQty = true;
+                            let subParts = [];
+                            if (Number(subQ.ball) > 0) subParts.push(`${subQ.ball} ball`);
+                            if (Number(subQ.rtg) > 0) subParts.push(`${subQ.rtg} rtg`);
+                            if (Number(subQ.pcs) > 0) subParts.push(`${subQ.pcs} pcs`);
+
+                            subQtyRowsHtml += `
+                                <tr class="border-b border-slate-100">
+                                    <td class="py-1 text-[11px] font-mono font-bold text-slate-700">${item.kodebarang || kbKey}</td>
+                                    <td class="py-1 text-[11px] text-center text-slate-500">${gdgItem}</td>
+                                    <td class="py-1 text-[11px] text-right font-bold text-slate-800">${subParts.join(' ')}</td>
+                                </tr>
+                            `;
+                        }
+                    });
+
+                    let combinedTableRows = mainItemsRowsHtml;
+                    if (hasSubQty) {
+                        combinedTableRows += `
+                            <tr class="border-b border-slate-200">
+                                <td colspan="3" class="py-1">&nbsp;</td>
+                            </tr>
+                            ${subQtyRowsHtml}
+                        `;
+                    }
+
+                    contentHtml += `
+                        <div class="border border-orange-200 rounded p-2 bg-white shadow-sm">
+                            <div class="flex justify-between items-center font-bold text-orange-800 text-[11px] border-b pb-1 mb-1.5">
+                                <span>${doMeta.nobukti || noBuktiKey}</span>
+                                <span>Total: ${doMeta.total_muat || 0} KRT <span class="text-slate-600 text-[10px] font-bold">(${jumlahItem} Item)</span></span>
+                            </div>
+                            <table class="w-full text-left text-[10px]">
+                                <thead>
+                                    <tr class="text-slate-400 border-b">
+                                        <th class="pb-1">KODE BARANG</th>
+                                        <th class="pb-1 text-center">GUDANG</th>
+                                        <th class="pb-1 text-right">QTY (KRT)</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${combinedTableRows}
+                                </tbody>
+                            </table>
+                        </div>
+                    `;
+                });
+
+                if (hasFdnGabungan) {
+                    const groupedByBukti = {};
+                    Object.values(fdnGabunganItems).forEach(item => {
+                        const nb = item.nobukti || 'FDN';
+                        const tuj = item.tujuan || '';
+                        const groupKey = `${nb}_${tuj}`;
+                        if (!groupedByBukti[groupKey]) {
+                            groupedByBukti[groupKey] = { nobukti: nb, tujuan: tuj, items: [], totalQty: 0 };
+                        }
+                        groupedByBukti[groupKey].items.push(item);
+                        groupedByBukti[groupKey].totalQty += Number(item.qty || 0);
+                    });
+
+                    Object.values(groupedByBukti).forEach(group => {
+                        let rowsSubHtml = '';
+                        group.items.forEach(it => {
+                            const gdgSub = normalisasiGudangTarget(it.kodegudang, GUDANG_DEFAULT_TARGET);
+                            rowsSubHtml += `
+                                <tr class="border-b border-slate-100">
+                                    <td class="py-1 text-[11px] font-mono font-bold text-slate-700">${it.kodebarang}</td>
+                                    <td class="py-1 text-[11px] text-center text-slate-500">${gdgSub}</td>
+                                    <td class="py-1 text-[11px] text-right font-bold text-orange-600">${it.qty}</td>
+                                </tr>
+                            `;
+                        });
+
+                        contentHtml += `
+                            <div class="border border-slate-200 rounded p-2 bg-white shadow-sm mt-3">
+                                <div class="flex justify-between items-center font-bold text-orange-800 text-[11px] border-b pb-1 mb-1.5">
+                                    <span>DN-${group.nobukti} <span class="text-orange-700 font-bold">[ ${group.tujuan} ]</span></span>
+                                    <span>Total: ${group.totalQty} KRT <span class="text-slate-600 text-[10px] font-bold">(${group.items.length} Item)</span></span>
+                                </div>
+                                <table class="w-full text-left text-[10px]">
+                                    <thead>
+                                        <tr class="text-slate-400 border-b">
+                                            <th class="pb-1">KODE BARANG</th>
+                                            <th class="pb-1 text-center">GUDANG</th>
+                                            <th class="pb-1 text-right">QTY (KRT)</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        ${rowsSubHtml}
+                                    </tbody>
+                                </table>
+                            </div>
+                        `;
+                    });
+                }
+
+                contentHtml += `
+                                </div>
+                            </div>
+                `;
+
+                if (hasTitipanMurni) {
+                    contentHtml += `
+                        <div class="bg-amber-50 border border-amber-200 rounded p-2.5">
+                            <div class="font-bold text-amber-800 mb-1.5">📦 Data Titipan / Tinggalan:</div>
+                            <div class="space-y-1.5">
+                    `;
+
+                    Object.keys(titipanMurniObj).forEach((kategoriTitipan) => {
+                        const itemsTitipan = titipanMurniObj[kategoriTitipan];
+                        Object.keys(itemsTitipan).forEach((tKey) => {
+                            const tItem = itemsTitipan[tKey];
+                            const namaBarangBersih = String(tItem.namabarang || '').replace(/_/g, ' ');
+
+                            contentHtml += `
+                                <div class="flex justify-between items-center bg-white border border-amber-100 px-2 py-1 rounded text-[11px]">
+                                    <span class="font-bold text-slate-700 uppercase">[${kategoriTitipan}] ${namaBarangBersih}</span>
+                                    <span class="font-black text-amber-600">${tItem.qty} KRT</span>
+                                </div>
+                            `;
+                        });
+                    });
+
+                    contentHtml += `
+                            </div>
+                        </div>
+                    `;
+                }
+
+                contentHtml += `
+                        </div>
+
+                        <div class="bg-slate-100 p-3 flex flex-wrap justify-between items-center border-t flex-shrink-0 gap-2">
+                            <div class="flex items-center gap-2">
+                                <select id="select-hapus-arsip-target" class="bg-white border border-slate-300 rounded px-2 py-1 text-[10px] font-bold text-slate-700 focus:outline-none focus:border-red-500">
+                                    ${optionsDropdownHtml}
+                                </select>
+                                <button type="button" onclick="eksekusiHapusArsip('${kategori}', '${muatId}')" class="bg-red-600 hover:bg-red-700 text-white px-3 py-1 rounded text-[10px] font-black uppercase tracking-wider transition shadow">
+                                    Hapus
+                                </button>
+                                <button type="button" onclick="cetakUlangArsip('${kategori}', '${muatId}')" class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded text-[10px] font-black uppercase tracking-wider transition shadow flex items-center gap-1">
+                                    <i class="fa-solid fa-print"></i> Cetak Ulang
+                                </button>
+                            </div>
+                            <div class="flex items-center gap-3">
+                                <div class="text-[11px] font-bold text-slate-700">TOTAL MUAT: <span class="text-orange-600 font-black">${totalAll} KRT</span></div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+
+                modalEl.innerHTML = contentHtml;
+
+            }).catch((err) => {
+                console.error("Gagal mengambil detail arsip:", err);
+                miuiAlert("Terjadi kesalahan saat memuat detail arsip dari IndexedDB!");
+            });
+        };
+
+        window.eksekusiHapusArsip = function(kategori, muatId) {
+            const selectEl = document.getElementById('select-hapus-arsip-target');
+            if (!selectEl) return;
+            const targetVal = selectEl.value;
+            const storeName = String(kategori).toLowerCase().includes('do') ? 'ceklist_do' : 'ceklist_fdn';
+
+            const triggerRefreshList = function() {
+                if (typeof invalidateArsipCache === 'function') invalidateArsipCache();
+                if (typeof renderRiwayatArsipCetak === 'function') renderRiwayatArsipCetak();
+            };
+
+            if (targetVal === 'semua') {
+                miuiConfirm("Apakah Anda yakin ingin menghapus seluruh arsip muat ini dari penyimpanan lokal?", function() {
+                    idbDelete(storeName, muatId).then(() => {
+                        miuiAlert("Arsip berhasil dihapus sepenuhnya!");
+                        const modalDetail = document.getElementById('modal-detail-arsip');
+                        if (modalDetail) modalDetail.remove();
+                        triggerRefreshList();
+                    }).catch(err => {
+                        console.error(err);
+                        miuiAlert("Gagal menghapus arsip!");
+                    });
+                });
+            } else if (targetVal === 'titipan') {
+                miuiConfirm("Apakah Anda yakin ingin menghapus data titipan dari arsip ini?", function() {
+                    idbGet(storeName, muatId).then(val => {
+                        if (!val) return;
+                        delete val.titipan;
+                        return idbSet(storeName, muatId, val);
+                    }).then(() => {
+                        miuiAlert("Data titipan berhasil dihapus dari arsip!");
+                        if (typeof previewArsipDetail === 'function') previewArsipDetail(kategori, muatId);
+                        triggerRefreshList();
+                    }).catch(err => {
+                        console.error(err);
+                        miuiAlert("Gagal menghapus data titipan!");
+                    });
+                });
+            } else {
+                miuiConfirm(`Apakah Anda yakin ingin menghapus nomor DO/FDN (${targetVal}) dari arsip ini?`, function() {
+                    idbGet(storeName, muatId).then(async val => {
+                        if (!val) return;
+                        delete val[targetVal];
+                        const remainingKeys = Object.keys(val).filter(k => k !== 'meta' && k !== 'titipan' && k !== 'total_muat_keseluruhan' && k !== 'rekap');
+
+                        if (remainingKeys.length === 0 && !val.titipan) {
+                            await idbDelete(storeName, muatId);
+                            miuiAlert("Item DO/FDN terpilih berhasil dihapus dari arsip!");
+                            const modalDetail = document.getElementById('modal-detail-arsip');
+                            if (modalDetail) modalDetail.remove();
+                            triggerRefreshList();
+                        } else {
+                            let newTotal = 0;
+                            remainingKeys.forEach(rk => {
+                                newTotal += (val[rk]?.meta?.total_muat || 0);
+                            });
+                            val.total_muat_keseluruhan = newTotal;
+                            await idbSet(storeName, muatId, val);
+                            miuiAlert("Item DO/FDN terpilih berhasil dihapus dari arsip!");
+                            if (typeof previewArsipDetail === 'function') previewArsipDetail(kategori, muatId);
+                            triggerRefreshList();
+                        }
+                    }).catch(err => {
+                        console.error(err);
+                        miuiAlert("Gagal menghapus item DO/FDN!");
+                    });
+                });
+            }
+        };
+
+        // ==========================================
+        // CETAK ULANG ARSIP (KHUSUS WHNB-1 & WH1-BLOK1)
+        // ==========================================
+        window.cetakUlangArsip = async function(kategori, muatId) {
+            if (!kategori || !muatId) {
+                miuiAlert("Data arsip tidak valid!");
+                return;
+            }
+
+            try {
+                const nodePath = String(kategori).toLowerCase().includes('do') ? 'ceklist_do' : 'ceklist_fdn';
+                const dataArsip = await idbGet(nodePath, muatId);
+
+                if (!dataArsip) {
+                    miuiAlert("Data arsip tidak ditemukan di IndexedDB lokal.");
+                    return;
+                }
+
+                const meta = dataArsip.meta || {};
+                const customerOrTujuan = meta.namacustomer || muatId;
+
+                let listNoBukti = [];
+                let allItemsArray = [];
+                let subQtyArray = [];
+
+                Object.keys(dataArsip).forEach(subKey => {
+                    if (['meta', 'titipan', 'rekap', 'total_muat_keseluruhan'].includes(subKey)) return;
+                    const docObj = dataArsip[subKey];
+                    if (docObj) {
+                        const noBuktiAsli = docObj.meta?.nobukti || subKey;
+                        if (!listNoBukti.includes(noBuktiAsli)) {
+                            listNoBukti.push(noBuktiAsli);
+                        }
+                        if (docObj.data) {
+                            Object.values(docObj.data).forEach(row => {
+                                const gdgItem = normalisasiGudangTarget(row.kodegudang, GUDANG_DEFAULT_TARGET);
+                                const itemCopy = { ...row, kodegudang: gdgItem };
+                                itemCopy._nobuktiAsli = noBuktiAsli;
+                                itemCopy._isTitipan = false;
+                                itemCopy._isMergedPart = false;
+                                itemCopy._mergeGroupId = 'MAIN';
+
+                                allItemsArray.push(itemCopy);
+
+                                const subQ = itemCopy.sub_qty;
+                                if (subQ && (Number(subQ.ball) > 0 || Number(subQ.rtg) > 0 || Number(subQ.pcs) > 0)) {
+                                    let subParts = [];
+                                    if (Number(subQ.ball) > 0) subParts.push(`${subQ.ball} ball`);
+                                    if (Number(subQ.rtg) > 0) subParts.push(`${subQ.rtg} rtg`);
+                                    if (Number(subQ.pcs) > 0) subParts.push(`${subQ.pcs} pcs`);
+
+                                    let digits = String(noBuktiAsli || '').replace(/\D/g, '');
+                                    let subNoBukti = digits.length >= 5 ? digits.slice(-5) : digits;
+                                    let sourceTag = `<span style="font-family: Trebuchet MS; font-size: 6pt; color: #334155;">(${subNoBukti})</span>`;
+
+                                    subQtyArray.push({
+                                        kodebarang: itemCopy.kodebarang,
+                                        qty_b: subParts.join(' '),
+                                        calc_qty: 1,
+                                        display_qty: subParts.join(' '),
+                                        kodegudang: `${gdgItem} ${sourceTag}`,
+                                        _isTitipan: true,
+                                        _isMergedPart: false,
+                                        _mergeGroupId: 'MAIN'
+                                    });
+                                }
+                            });
+                        }
+                    }
+                });
+
+                const hasFdnGabunganArsip = !!(dataArsip.titipan && dataArsip.titipan.FDN_GABUNGAN && Object.keys(dataArsip.titipan.FDN_GABUNGAN).length > 0);
+
+                if (!hasFdnGabunganArsip) {
+                    allItemsArray.sort((a, b) => {
+                        const gudangA = String(a.kodegudang || '').toUpperCase();
+                        const gudangB = String(b.kodegudang || '').toUpperCase();
+                        const isWh1Blok1A = gudangA.includes('WH1-BLOK1');
+                        const isWh1Blok1B = gudangB.includes('WH1-BLOK1');
+
+                        if (isWh1Blok1A && !isWh1Blok1B) return 1;
+                        if (!isWh1Blok1A && isWh1Blok1B) return -1;
+
+                        const kodeA = String(a.kodebarang || '').toUpperCase().trim();
+                        const kodeB = String(b.kodebarang || '').toUpperCase().trim();
+                        return kodeA.localeCompare(kodeB, undefined, { numeric: true, sensitivity: 'base' });
+                    });
+                }
+
+                const titipanObj = dataArsip.titipan || {};
+                const fdnGabungObj = titipanObj.FDN_GABUNGAN || {};
+                const groupedFdnByTujuan = {};
+
+                Object.keys(fdnGabungObj).forEach(k => {
+                    const item = fdnGabungObj[k];
+                    const rawTujuan = String(item.tujuan || 'DATA FDN GABUNGAN').trim().toUpperCase();
+                    const cleanTujuan = rawTujuan.replace(/STOCK POINT/g, 'SP') || 'DATA FDN GABUNGAN';
+                    const groupKey = `MERGED_${cleanTujuan}`;
+                    const gdgItem = normalisasiGudangTarget(item.kodegudang, GUDANG_DEFAULT_TARGET);
+
+                    if (!groupedFdnByTujuan[groupKey]) {
+                        groupedFdnByTujuan[groupKey] = {
+                            label: cleanTujuan,
+                            items: []
+                        };
+                    }
+
+                    groupedFdnByTujuan[groupKey].items.push({
+                        kodebarang: String(item.kodebarang || '').replace(/_/g, ' '),
+                        qty_b: Number(item.qty || 0),
+                        kodegudang: gdgItem,
+                        _nobuktiAsli: item.nobukti || 'FDN',
+                        _isTitipan: false,
+                        _isMergedPart: true,
+                        _mergeGroupId: groupKey
+                    });
+                });
+
+                let tinggalanDiyArray = [];
+
+                Object.keys(titipanObj).forEach(kTitipan => {
+                    const lowerK = kTitipan.toLowerCase();
+                    if (lowerK.includes('tinggalan') || lowerK.includes('diy')) {
+                        const itemsT = titipanObj[kTitipan];
+                        if (itemsT) {
+                            const isDiy = lowerK.includes('diy');
+                            let labelGudang = isDiy ? 'DIY' : 'TINGGALAN';
+
+                            Object.values(itemsT).forEach(tItem => {
+                                const rawQty = Number(tItem.qty || tItem.qty_b || tItem.qty_utama || 0);
+                                const effectiveQty = isDiy ? Math.ceil(rawQty / 2) : rawQty;
+                                const displayQtyStr = isDiy ? `${rawQty}:2` : `${rawQty}`;
+
+                                let namaBarangRaw = tItem.namabarang || tItem.kodebarang || labelGudang;
+                                let namaBarangClean = String(namaBarangRaw).replace(/_/g, ' ');
+
+                                tinggalanDiyArray.push({
+                                    kodebarang: namaBarangClean,
+                                    qty_b: effectiveQty,
+                                    display_qty: displayQtyStr,
+                                    kodegudang: labelGudang,
+                                    _nobuktiAsli: 'TITIPAN',
+                                    _isTitipan: false,
+                                    _isMergedPart: false,
+                                    _mergeGroupId: 'MAIN'
+                                });
+                            });
+                        }
+                    }
+                });
+
+                let coreItemsCombined = [...allItemsArray];
+                let subDanTinggalan = [...subQtyArray, ...tinggalanDiyArray];
+                if (subDanTinggalan.length > 0) {
+                    coreItemsCombined.push({ _isEmptySpacer: true });
+                    coreItemsCombined = coreItemsCombined.concat(subDanTinggalan);
+                }
+
+                const mergedGroupKeys = Object.keys(groupedFdnByTujuan);
+                mergedGroupKeys.forEach(gKey => {
+                    const grp = groupedFdnByTujuan[gKey];
+                    if (grp && grp.items.length > 0) {
+                        coreItemsCombined.push({ _isEmptySpacer: true });
+                        coreItemsCombined.push({ _isEmptySpacer: true });
+                        coreItemsCombined.push({
+                            _isHeaderTitle: true,
+                            titleTeks: `=== ${grp.label} ===`
+                        });
+                        coreItemsCombined = coreItemsCombined.concat(grp.items);
+                    }
+                });
+
+                const prioritasTitipanMurni = ['hrd', 'promosi'];
+                let titipanMurniArray = [];
+                let totalQtyTitipan = 0;
+
+                prioritasTitipanMurni.forEach(keyPrioritas => {
+                    Object.keys(titipanObj).forEach(kTitipan => {
+                        if (kTitipan.toLowerCase().includes(keyPrioritas)) {
+                            const itemsT = titipanObj[kTitipan];
+                            if (itemsT) {
+                                let rawLabel = kTitipan.toUpperCase();
+                                let labelTitipan = rawLabel;
+                                if (rawLabel.includes('HRD')) labelTitipan = 'HRD / ATK';
+                                else if (rawLabel.includes('PROMOSI')) labelTitipan = 'PROMOSI';
+
+                                Object.values(itemsT).forEach(tItem => {
+                                    const qtyT = Number(tItem.qty || tItem.qty_b || tItem.qty_utama || 0);
+                                    totalQtyTitipan += qtyT;
+
+                                    let namaBarangRaw = tItem.namabarang || tItem.kodebarang || kTitipan;
+                                    let namaBarangClean = String(namaBarangRaw).replace(/_/g, ' ');
+
+                                    titipanMurniArray.push({
+                                        kodebarang: namaBarangClean,
+                                        qty_b: qtyT,
+                                        kodegudang: labelTitipan,
+                                        _isTitipan: true,
+                                        _isMergedPart: false,
+                                        _mergeGroupId: 'MAIN'
+                                    });
+                                });
+                            }
+                        }
+                    });
+                });
+
+                let combinedRows = [...coreItemsCombined];
+                if (titipanMurniArray.length > 0) {
+                    for (let i = 0; i < 2; i++) {
+                        combinedRows.push({ _isEmptySpacer: true });
+                    }
+                    combinedRows = combinedRows.concat(titipanMurniArray);
+                }
+
+                if (combinedRows.length === 0) {
+                    miuiAlert("Tidak ada rincian item barang pada arsip ini.");
+                    return;
+                }
+
+                let formattedNoDoc = '';
+                const prefix = nodePath.includes('do') ? 'DO-' : 'DN-';
+                listNoBukti.forEach((nb, idx) => {
+                    let cleanNb = String(nb).trim();
+                    if (idx === 0) {
+                        formattedNoDoc += cleanNb.startsWith(prefix.replace('-', '')) ? cleanNb : `${prefix}${cleanNb}`;
+                    } else {
+                        let digits = cleanNb.replace(/\D/g, '');
+                        let last5 = digits.length >= 5 ? digits.slice(-5) : digits;
+                        formattedNoDoc += ` | ${last5}`;
+                    }
+                });
+
+                const isDO = nodePath.includes('do');
+                const headerTitle = isDO ? "CHECKLIST MUATAN Gd. WHNB-1 & WH1-BLOK1" : "CHECKLIST MUATAN DEPO / STOCK POINT (WHNB-1 & WH1-BLOK1)";
+                const nowFormatted = new Date().toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'medium' });
+                const logoUrl = "https://raw.githubusercontent.com/komputerwh2-svg/warelogos.github.io/main/uth.png";
+
+                const ITEMS_PER_PAGE = 45;
+                const pageChunks = [];
+                for (let i = 0; i < combinedRows.length; i += ITEMS_PER_PAGE) {
+                    pageChunks.push(combinedRows.slice(i, i + ITEMS_PER_PAGE));
+                }
+                if (pageChunks.length === 0) pageChunks.push([]);
+
+                let pagesHtml = '';
+                let validItemCounter = 0;
+
+                const groupKeys = [
+                    'DIY', 'MTR/PDR', 'CRR/THR', 'MRR/CRR EA',
+                    'MRR EA', 'MOR/MOB', 'MP/LTGR/MTGR', 'MJR'
+                ];
+
+                function getKelompokRekap(item) {
+                    const kelompok = typeof hitungKelompokKodeBarang === 'function'
+                        ? hitungKelompokKodeBarang(item.kodebarang)
+                        : 'Lainnya';
+                    const isDiyItem = (item.kodegudang === 'DIY' || kelompok === 'DIY');
+                    return isDiyItem ? 'DIY' : kelompok;
+                }
+
+                function getQtyRekap(item) {
+                    return Number(
+                        item.effective_qty !== undefined
+                            ? item.effective_qty
+                            : (item.calc_qty !== undefined ? item.calc_qty : (item.qty_b || item.qty_utama || 0))
+                    ) || 0;
+                }
+
+                const activeBucketIds = ['MAIN', ...mergedGroupKeys];
+
+                pageChunks.forEach((chunkItems, pageIdx) => {
+                    let rowsHtml = '';
+                    chunkItems.forEach((row) => {
+                        if (row._isHeaderTitle) {
+                            rowsHtml += `
+                                <tr style="border-bottom: 1px solid #000; background-color: #f8fafc; font-weight: bold;">
+                                    <td style="border-right: 1px solid #000; padding: 2px;"></td>
+                                    <td colspan="4" style="border-right: 1px solid #000; padding: 3px; text-align: center; font-size: 10pt; font-family: Trebuchet MS; letter-spacing: 0.5px;">
+                                        ${row.titleTeks}
+                                    </td>
+                                    <td style="border-right: 1px solid #000; padding: 2px;"></td>
+                                    <td style="padding: 2px;"></td>
+                                </tr>
+                            `;
+                            return;
+                        }
+
+                        if (row._isEmptySpacer) {
+                            rowsHtml += `
+                                <tr style="border-bottom: 1px solid #cbd5e1; font-size: 10pt;">
+                                    <td style="border-right: 1px solid #000; padding: 1px 2px; text-align: center;">&nbsp;</td>
+                                    <td style="border-right: 1px solid #000; padding: 1px 2px;"></td>
+                                    <td style="border-right: 1px solid #000; padding: 1px 2px;"></td>
+                                    <td style="border-right: 1px solid #000; padding: 1px 2px;"></td>
+                                    <td style="border-right: 1px solid #000; padding: 1px 2px;"></td>
+                                    <td style="border-right: 1px solid #000; padding: 1px 2px;"></td>
+                                    <td style="padding: 1px 2px;"></td>
+                                </tr>
+                            `;
+                            return;
+                        }
+
+                        validItemCounter++;
+
+                        if (row._isTitipan) {
+                            let qtyTampilTitipan = row.display_qty || row.qty_b || '';
+                            rowsHtml += `
+                                <tr style="border-bottom: 1px solid #94a3b8; font-size: 10pt;">
+                                    <td style="border-right: 1px solid #000; padding: 1px 2px; text-align: center; width: 30px;">${validItemCounter}</td>
+                                    <td style="border-right: 1px solid #000; padding: 1px 5px; font-size: 10pt; width: 45px; font-weight: bold; font-family: Trebuchet MS;">${row.kodebarang}</td>
+                                    <td style="border-right: 1px solid #000; padding: 1px 2px; text-align: center; width: 26px;"></td>
+                                    <td style="border-right: 1px solid #000; padding: 1px 8px; text-align: center; width: 50px; font-size: 9pt; font-weight: bold; font-family: Trebuchet MS; color: #000; white-space: nowrap;">${qtyTampilTitipan}</td>
+                                    <td style="border-right: 1px solid #000; padding: 1px 5px; text-align: center; width: 80px; font-size: 10pt;">
+                                        <span style="font-weight: bold; font-family: Trebuchet MS;">${row.kodegudang}</span>
+                                    </td>
+                                    <td style="border-right: 1px solid #000; padding: 1px 2px;"></td>
+                                    <td style="padding: 1px 2px; width: 50px;"></td>
+                                </tr>
+                            `;
+                            return;
+                        }
+
+                        let digits = String(row._nobuktiAsli || '').replace(/\D/g, '');
+                        let subNoBukti = digits.length >= 5 ? digits.slice(-5) : digits;
+                        let gudangTeks = normalisasiGudangTarget(row.kodegudang, GUDANG_DEFAULT_TARGET);
+                        let sourceTag = (row._nobuktiAsli === 'TITIPAN') ? '' : `<span style="font-family: Trebuchet MS; font-size: 6pt; color: #334155;">(${subNoBukti})</span>`;
+                        let qtyTampil = row.display_qty ? row.display_qty : (row.qty_b || row.qty_utama || 0);
+
+                        rowsHtml += `
+                            <tr style="border-bottom: 1px solid #94a3b8; font-size: 10pt;">
+                                <td style="border-right: 1px solid #000; padding: 1px 2px; text-align: center; width: 30px;">${validItemCounter}</td>
+                                <td style="border-right: 1px solid #000; padding: 1px 5px; font-size: 10pt; width: 45px; font-weight: bold; font-family: Trebuchet MS;">${row.kodebarang}</td>
+                                <td style="border-right: 1px solid #000; padding: 1px 2px; text-align: center; width: 26px;"></td>
+                                <td style="border-right: 1px solid #000; padding: 1px 18px; text-align: center; width: 50px; font-size: 10pt; font-weight: bold; font-family: Trebuchet MS;">${qtyTampil}</td>
+                                <td style="border-right: 1px solid #000; padding: 1px 5px; text-align: center; width: 80px; font-size: 10pt;">
+                                    <span style="font-weight: bold; font-family: Trebuchet MS;">${gudangTeks}</span> ${sourceTag}
+                                </td>
+                                <td style="border-right: 1px solid #000; padding: 1px 2px;"></td>
+                                <td style="padding: 1px 2px; width: 50px;"></td>
+                            </tr>
+                        `;
+                    });
+
+                    for (let i = chunkItems.length; i < ITEMS_PER_PAGE; i++) {
+                        rowsHtml += `
+                            <tr style="border-bottom: 1px solid #cbd5e1; font-size: 10pt;">
+                                <td style="border-right: 1px solid #000; padding: 1px 2px; text-align: center;">&nbsp;</td>
+                                <td style="border-right: 1px solid #000; padding: 1px 2px;"></td>
+                                <td style="border-right: 1px solid #000; padding: 1px 2px;"></td>
+                                <td style="border-right: 1px solid #000; padding: 1px 2px;"></td>
+                                <td style="border-right: 1px solid #000; padding: 1px 2px;"></td>
+                                <td style="border-right: 1px solid #000; padding: 1px 2px;"></td>
+                                <td style="padding: 1px 2px;"></td>
+                            </tr>
+                        `;
+                    }
+
+                    let bucketTotalsHal = {};
+                    let bucketTotalsSemua = {};
+                    let bucketGroupQtyHal = {};
+
+                    activeBucketIds.forEach(bId => {
+                        bucketTotalsHal[bId] = 0;
+                        bucketTotalsSemua[bId] = 0;
+                        bucketGroupQtyHal[bId] = {};
+                        groupKeys.forEach(gk => {
+                            bucketGroupQtyHal[bId][gk] = 0;
+                        });
+                    });
+
+                    chunkItems.forEach(item => {
+                        if (item._isTitipan || item._isEmptySpacer || item._isHeaderTitle) return;
+                        const bId = item._mergeGroupId || 'MAIN';
+                        if (!bucketTotalsHal.hasOwnProperty(bId)) {
+                            bucketTotalsHal[bId] = 0;
+                            bucketGroupQtyHal[bId] = {};
+                            groupKeys.forEach(gk => { bucketGroupQtyHal[bId][gk] = 0; });
+                        }
+                        const qty = getQtyRekap(item);
+                        const rKey = getKelompokRekap(item);
+                        bucketTotalsHal[bId] += qty;
+                        if (bucketGroupQtyHal[bId].hasOwnProperty(rKey)) {
+                            bucketGroupQtyHal[bId][rKey] += qty;
+                        }
+                    });
+
+                    coreItemsCombined.forEach(item => {
+                        if (item._isEmptySpacer || item._isHeaderTitle) return;
+                        const bId = item._mergeGroupId || 'MAIN';
+                        if (!bucketTotalsSemua.hasOwnProperty(bId)) {
+                            bucketTotalsSemua[bId] = 0;
+                        }
+                        bucketTotalsSemua[bId] += getQtyRekap(item);
+                    });
+
+                    const totalHalaman = Object.values(bucketTotalsHal).reduce((acc, v) => acc + v, 0);
+                    const totalSemuaItem = Object.values(bucketTotalsSemua).reduce((acc, v) => acc + v, 0);
+
+                    const partsHal = activeBucketIds.map(bId => bucketTotalsHal[bId] || 0).filter(v => v > 0);
+                    const partsSemua = activeBucketIds.map(bId => bucketTotalsSemua[bId] || 0).filter(v => v > 0);
+
+                    const totalChecklistBoxTeks = partsHal.length > 1 ? partsHal.join(' + ') : `${totalHalaman}`;
+                    const totalChecklistRincianTeks = partsSemua.length > 1 ? partsSemua.join('+') : `${totalSemuaItem}`;
+
+                    let rDisplay = {};
+                    groupKeys.forEach(gk => {
+                        const gParts = activeBucketIds
+                            .map(bId => (bucketGroupQtyHal[bId] && bucketGroupQtyHal[bId][gk]) || 0)
+                            .filter(v => v > 0);
+
+                        if (gParts.length === 0) {
+                            rDisplay[gk] = '-';
+                        } else if (gParts.length > 1) {
+                            rDisplay[gk] = gParts.join('+');
+                        } else {
+                            rDisplay[gk] = `${gParts[0]}`;
+                        }
+                    });
+
+                    let infoTotalTeks = `${totalChecklistRincianTeks} KRT / Total Muat : ${totalSemuaItem} KRT`;
+                    const boxFontSize = partsHal.length >= 3 ? '9.5pt' : (partsHal.length === 2 ? '11pt' : '12pt');
+
+                    const rekapHtml = `
+                        <div style="border-top: 2px solid #000; font-family: 'Trebuchet MS', Arial, sans-serif; font-size: 10pt; margin-top: 2px;">
+                            <table style="width: 100%; border-collapse: collapse; border-bottom: 1px solid #000;">
+                                <tr>
+                                    <td style="width: 276px; border-right: 1px solid #000; padding: 0; vertical-align: top;">
+                                        <table style="width: 100%; border-collapse: collapse;">
+                                            <tr style="border-bottom: 1px solid #000;">
+                                                <td style="padding: 4px 6px; font-weight: bold; font-size: 10pt; text-align: left;">TOTAL CHECKLIST</td>
+                                                <td style="padding: 4px 6px; font-weight: bold; font-size: ${boxFontSize}; text-align: center; min-width: 65px; border-left: 1px solid #000; text-decoration: underline; white-space: nowrap;">
+                                                    ${totalChecklistBoxTeks}
+                                                </td>
+                                            </tr>
+                                        </table>
+                                        <div style="padding: 4px 6px; font-weight: bold; font-size: 8pt; line-height: 1.2;">
+                                            Total Titipan : ${totalQtyTitipan > 0 ? totalQtyTitipan + ' KRT' : '-'}
+                                        </div>
+                                        <div style="padding: 2px 6px 4px 6px; font-weight: bold; font-size: 8pt; line-height: 1.2;">
+                                            Total Checklist : ${infoTotalTeks}
+                                        </div>
+                                    </td>
+                                    <td style="border-right: 1px solid #000; padding: 4px 5px; font-style: italic; font-size: 7pt; vertical-align: top; width: 160px; line-height: 1.2;">
+                                        Barang yang telah dimuat di armada dan diperiksa bersama, setelah meninggalkan gudang sepenuhnya menjadi tanggung jawab driver.
+                                    </td>
+                                    <td style="border-right: 1px solid #000; padding: 4px; text-align: center; vertical-align: top;">
+                                        <div style="font-weight: bold; margin-bottom: 22px;">TTD Checker</div>
+                                        <span style="border-top: 1px solid #000; display: inline-block; width: 110px;"></span>
+                                    </td>
+                                    <td style="padding: 4px; text-align: center; vertical-align: top;">
+                                        <div style="font-weight: bold; margin-bottom: 22px;">TTD Driver</div>
+                                        <span style="border-top: 1px solid #000; display: inline-block; width: 110px;"></span>
+                                    </td>
+                                </tr>
+                            </table>
+                            <div style="border-bottom: 1px solid #000;">
+                                <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-bottom: 1px solid #000; text-align: center; font-size: 8pt; font-family: 'Trebuchet MS', Arial, sans-serif;">
+                                    <div style="border-right: 1px solid #0000008e; padding: 2px;">DIY = ${rDisplay['DIY']}</div>
+                                    <div style="border-right: 1px solid #0000008e; padding: 2px;">MRR/CRR EA = ${rDisplay['MRR/CRR EA']}</div>
+                                    <div style="border-right: 1px solid #0000008e; padding: 2px;">CRR/THR = ${rDisplay['CRR/THR']}</div>
+                                    <div style="padding: 2px;">MOR/MOB = ${rDisplay['MOR/MOB']}</div>
+                                </div>
+                                <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); text-align: center; font-size: 8pt; font-family: 'Trebuchet MS', Arial, sans-serif;">
+                                    <div style="border-right: 1px solid #0000008e; padding: 2px;">MTR/PDR = ${rDisplay['MTR/PDR']}</div>
+                                    <div style="border-right: 1px solid #0000008e; padding: 2px;">MRR EA = ${rDisplay['MRR EA']}</div>
+                                    <div style="border-right: 1px solid #0000008e; padding: 2px;">MJR = ${rDisplay['MJR']}</div>
+                                    <div style="padding: 2px;">MP/LTGR/MTGR = ${rDisplay['MP/LTGR/MTGR']}</div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+
+                    pagesHtml += `
+                        <div class="page">
+                            <div>
+                                <div style="display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #000; padding-bottom: 3px; margin-bottom: 5px;">
+                                    <div style="width: 120px;"><img src="${logoUrl}" class="logo-kop" style="height: 30px; object-fit: contain;"></div>
+                                    <h2 style="font-size: 13pt; font-weight: 900; text-transform: uppercase; margin: 0; text-align: center; flex-grow: 1; letter-spacing: 0.5px;">${headerTitle}</h2>
+                                    <div style="width: 160px; text-align: right; font-size: 6pt; font-family: monospace; line-height: 1.2;">print date : ${nowFormatted}</div>
+                                </div>
+
+                                <table style="border: 1px solid #000; font-size: 9.5pt; margin-bottom: 6px; width: 100%; border-collapse: collapse;">
+                                    <tr>
+                                        <td style="border-right: 1px solid #000; border-bottom: 1px solid #000; padding: 3px 6px; width: 50%;">
+                                            <div style="display: flex;">
+                                                <span style="width: 110px; display: inline-block; font-family: Century Gothic;">Ekspedisi &amp; Nopol</span>
+                                                <span>: </span>
+                                            </div>
+                                        </td>
+                                        <td style="border-bottom: 1px solid #000; padding: 0px;">
+                                            <table style="width: 100%; border-collapse: collapse;">
+                                                <tr>
+                                                    <td style="padding: 3px 6px; border: none;">
+                                                        <div style="display: flex;">
+                                                            <span style="width: 95px; display: inline-block; font-family: Century Gothic;">Tanggal Muat</span>
+                                                            <span>: </span>
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            </table>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td style="border-right: 1px solid #000; border-bottom: 1px solid #000; padding: 3px 6px;">
+                                            <div style="display: flex;">
+                                                <span style="width: 110px; display: inline-block; font-family: Century Gothic;">Nama Driver</span>
+                                                <span>: </span>
+                                            </div>
+                                        </td>
+                                        <td style="border-bottom: 1px solid #000; padding: 0px;">
+                                            <table style="width: 100%; border-collapse: collapse;">
+                                                <tr>
+                                                    <td style="border-right: 1px solid #000; padding: 3px 6px; width: 50%; border: none;">
+                                                        <div style="display: flex;">
+                                                            <span style="width: 95px; display: inline-block; font-family: Century Gothic;">Jam Muat</span>
+                                                            <span>: </span>
+                                                        </div>
+                                                    </td>
+                                                    <td style="padding: 3px 6px; width: 50%; border: none;">
+                                                        <div style="display: flex;">
+                                                            <span style="width: 95px; display: inline-block; font-family: Century Gothic;">Jam Selesai</span>
+                                                            <span>: </span>
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            </table>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td style="border-right: 1px solid #000; padding: 3px 6px; vertical-align: top;">
+                                            <div style="margin-bottom: 2px; font-family: Century Gothic;">Nomor DO/DN &amp; Kota Tujuan :</div>
+                                            <div style="font-weight: bold; font-size: 11pt; font-family: Trebuchet MS; padding-top: 2px;">${formattedNoDoc}</div>
+                                        </td>
+                                        <td style="padding: 0px; vertical-align: top;">
+                                            <table style="width: 100%; border-collapse: collapse;">
+                                                <tr>
+                                                    <td style="border-right: 1px solid #000; border-bottom: 1px solid #000; padding: 3px 6px; width: 50%; border-top: none; border-left: none; font-family: Century Gothic;">
+                                                        Driver Check : &nbsp; Ya &nbsp;&nbsp; Tidak
+                                                    </td>
+                                                    <td style="border-bottom: 1px solid #000; padding: 3px 6px; width: 50%; border-top: none; border-left: none; border-right: none;">
+                                                        <div style="display: flex;">
+                                                            <span style="width: 95px; display: inline-block; font-family: Century Gothic;">Muat Pintu</span>
+                                                            <span>: </span>
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                                <tr>
+                                                    <td colspan="2" style="padding: 4px 6px; border: none; font-weight: bold; font-size: 11pt;">
+                                                        ${customerOrTujuan}
+                                                    </td>
+                                                </tr>
+                                            </table>
+                                        </td>
+                                    </tr>
+                                </table>
+
+                                <table style="border: 1px solid #000;">
+                                    <thead>
+                                        <tr style="background-color: #e6e6e6; text-align: center; font-size: 13pt; font-family: 'Trebuchet MS'; font-weight: normal;">
+                                            <th style="border: 1px solid #000; padding: 2px; width: 28px;">No</th>
+                                            <th style="border: 1px solid #000; padding: 2px; width: 145px;">Kode Rasa</th>
+                                            <th style="border: 1px solid #000; padding: 2px; width: 24px;">v</th>
+                                            <th style="border: 1px solid #000; padding: 2px; width: 45px;">QTY</th>
+                                            <th style="border: 1px solid #000; padding: 2px; width: 95px;">Gudang</th>
+                                            <th style="border: 1px solid #000; padding: 2px;">Checklist</th>
+                                            <th style="border: 1px solid #000; padding: 2px; width: 60px;">Total</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        ${rowsHtml}
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <div>
+                                ${rekapHtml}
+                                <div style="display: flex; justify-content: space-between; font-size: 8pt; font-family: Arial; margin-top: 4px; color: #475569;">
+                                    <span>No. Form : 25.UM/05-02-25/01/0 (WHNB-1 &amp; WH1-BLOK1)</span>
+                                    <span>Halaman ${pageIdx + 1} dari ${pageChunks.length}</span>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                });
+
+                const finalHtml = `
+                    <!DOCTYPE html>
+                    <html>
+                    <head>
+                        <title>Cetak Ulang - ${muatId}</title>
+                        <style>
+                            @page {
+                                size: 215mm 330mm portrait;
+                                margin: 5mm 5mm 4mm 5mm;
+                            }
+                            body {
+                                font-family: 'Trebuchet MS', Arial, sans-serif;
+                                font-size: 10pt;
+                                color: #000;
+                                margin: 0;
+                                padding: 0;
+                                background: #fff;
+                                -webkit-print-color-adjust: exact;
+                            }
+                            .page {
+                                display: flex;
+                                flex-direction: column;
+                                justify-content: space-between;
+                                padding: 8px 10px;
+                                height: 321mm;
+                                box-sizing: border-box;
+                                page-break-after: always;
+                                break-after: page;
+                            }
+                            table {
+                                width: 100%;
+                                border-collapse: collapse;
+                            }
+                        </style>
+                    </head>
+                    <body>
+                        ${pagesHtml}
+                        <script>
+                            window.onload = function() {
+                                setTimeout(function() {
+                                    window.print();
+                                }, 300);
+                            };
+                            window.onafterprint = function() {
+                                window.close();
+                            };
+                        <\/script>
+                    </body>
+                    </html>
+                `;
+
+                const win = window.open("", "_blank");
+                if (win) {
+                    win.document.write(finalHtml);
+                    win.document.close();
+                } else {
+                    miuiAlert("Pop-up diblokir oleh browser! Harap izinkan pop-up untuk situs ini.");
+                }
+
+            } catch (err) {
+                console.error("Gagal mencetak ulang arsip:", err);
+                miuiAlert("Terjadi kesalahan saat memuat data arsip lokal untuk dicetak ulang.");
+            }
+        };
+
+        // =========================================================
+        // TITIPAN
+        // =========================================================
+        let dataTitipanList = [];
+        let aktifKategoriTitipan = '';
+
+        window.bukaPopoverTitipan = function(kategori, event) {
+            event.stopPropagation();
+            aktifKategoriTitipan = kategori;
+
+            const popover = document.getElementById('popover-form-titipan');
+            const judul = document.getElementById('judul-popover-titipan');
+            if (!popover) return;
+
+            judul.innerText = `Tambah Titipan - ${kategori}`;
+
+            const rect = event.currentTarget.getBoundingClientRect();
+            popover.style.top = `${Math.min(rect.bottom + 6, window.innerHeight - 190)}px`;
+            popover.style.left = `${Math.min(Math.max(rect.left, 12), window.innerWidth - 270)}px`;
+            popover.classList.remove('hidden');
+
+            setTimeout(() => {
+                const inputNama = document.getElementById('input-nama-titipan');
+                if (inputNama) {
+                    inputNama.value = '';
+                    inputNama.focus();
+                }
+                const inputQty = document.getElementById('input-qty-titipan');
+                if (inputQty) inputQty.value = '1';
+            }, 50);
+        };
+
+        window.tutupPopoverTitipan = function() {
+            const popover = document.getElementById('popover-form-titipan');
+            if (popover) {
+                popover.classList.add('hidden');
+            }
+        };
+
+        window.simpanDataTitipan = function() {
+            const namaBarang = document.getElementById('input-nama-titipan').value.trim();
+            const qty = document.getElementById('input-qty-titipan').value.trim();
+
+            if (!namaBarang) {
+                miuiAlert("Nama barang titipan tidak boleh kosong!");
+                return;
+            }
+
+            dataTitipanList.push({
+                kategori: aktifKategoriTitipan,
+                nama: namaBarang.toUpperCase(),
+                qty: qty || '1'
+            });
+
+            tutupPopoverTitipan();
+            renderListTitipan();
+        };
+
+        function renderListTitipan() {
+            const container = document.getElementById('container-list-titipan');
+            if (!container) return;
+
+            if (dataTitipanList.length === 0) {
+                container.innerHTML = `<div class="text-slate-400 text-xs">Belum ada item titipan ditambahkan...</div>`;
+                return;
+            }
+
+            let html = '';
+            dataTitipanList.forEach((item, index) => {
+                html += `
+                    <div class="flex items-center justify-between bg-orange-50/80 border border-orange-200 rounded px-2 py-1 text-[10px]">
+                        <div class="flex items-center gap-2">
+                            <span class="bg-orange-600 text-white font-bold px-1 rounded text-[8px]">${item.kategori}</span>
+                            <span class="font-medium text-slate-800">${item.nama}</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="font-bold text-orange-700">(${item.qty} KRT)</span>
+                            <button type="button" onclick="hapusItemTitipan(${index})" class="text-red-500 hover:text-red-700 font-bold px-1"><i class="fa-solid fa-trash-can"></i></button>
+                        </div>
+                    </div>
+                `;
+            });
+            container.innerHTML = html;
+        }
+
+        window.hapusItemTitipan = function(index) {
+            dataTitipanList.splice(index, 1);
+            renderListTitipan();
+        };
+
+        // =========================================================
+        // IMPORT DO (.xls/.xlsx) & FDN/DN (.txt) KHUSUS WHNB-1 & WH1-BLOK1
+        // =========================================================
+        let cacheCeklistDO = {};
+        let cacheCeklistFDN = {};
+
+        window.importDO = function() {
+            const fileInput = document.createElement('input');
+            fileInput.type = 'file';
+            fileInput.accept = '.xls, .xlsx';
+            fileInput.multiple = true;
+
+            fileInput.onchange = function(e) {
+                const files = e.target.files;
+                if (!files || files.length === 0) return;
+
+                let processedFiles = 0;
+                let matchedItemsTotal = 0;
+                let skippedGudangTotal = 0;
+
+                Array.from(files).forEach((file) => {
+                    const reader = new FileReader();
+                    reader.onload = function(event) {
+                        try {
+                            const data = new Uint8Array(event.target.result);
+                            const workbook = XLSX.read(data, { type: 'array' });
+
+                            const firstSheetName = workbook.SheetNames[0];
+                            const worksheet = workbook.Sheets[firstSheetName];
+                            const rows = XLSX.utils.sheet_to_json(worksheet, { defval: '' });
+
+                            if (!rows || rows.length === 0) return;
+
+                            const rowFirst = rows[0];
+                            const rawTgl = String(rowFirst.TGL || '').trim();
+                            const rawNoBukti = String(rowFirst.NOBUKTI || '').trim();
+                            const rawNamaCust = String(rowFirst.NAMACUSTOMER || '').trim();
+
+                            if (!rawNoBukti) return;
+
+                            let tglFormatted = rawTgl;
+                            if (rawTgl.includes('/')) {
+                                const parts = rawTgl.split('/');
+                                if (parts.length === 3) tglFormatted = `${parts[2]}_${parts[1]}_${parts[0]}`;
+                            } else if (rawTgl.includes('-')) {
+                                const parts = rawTgl.split('-');
+                                if (parts.length === 3) {
+                                    tglFormatted = parts[0].length === 4 ? `${parts[0]}_${parts[1]}_${parts[2]}` : `${parts[2]}_${parts[1]}_${parts[0]}`;
+                                }
+                            }
+
+                            const namaCustClean = rawNamaCust.replace(/[\/\s]+/g, '_').toUpperCase();
+                            const noBuktiDigits = rawNoBukti.replace(/\D/g, '');
+                            const last5NoBukti = noBuktiDigits.length >= 5 ? noBuktiDigits.slice(-5) : noBuktiDigits;
+                            const uniqueId = `${tglFormatted}_${namaCustClean}_${last5NoBukti}`.toUpperCase();
+
+                            const itemsData = {};
+                            let totalMuat = 0;
+
+                            rows.forEach((row) => {
+                                const kodeBarang = String(row.KODEBARANG || '').trim().toUpperCase();
+                                const kodeGudangRaw = String(row.KODEGUDANG || row.GUDANG || '').trim().toUpperCase();
+                                const qtyB = Number(row.QTY_B || row.QTY || 0);
+
+                                if (!kodeBarang) return;
+
+                                if (!isGudangDiizinkan(kodeGudangRaw)) {
+                                    skippedGudangTotal++;
+                                    return;
+                                }
+
+                                const kodeGudangValid = normalisasiGudangTarget(kodeGudangRaw, GUDANG_DEFAULT_TARGET);
+                                itemsData[kodeBarang] = {
+                                    kodebarang: kodeBarang,
+                                    kodegudang: kodeGudangValid,
+                                    qty_b: qtyB
+                                };
+                                totalMuat += qtyB;
+                                matchedItemsTotal++;
+                            });
+
+                            if (Object.keys(itemsData).length > 0) {
+                                cacheCeklistDO[uniqueId] = {
+                                    meta: {
+                                        nobukti: rawNoBukti.toUpperCase(),
+                                        tgl: rawTgl.toUpperCase(),
+                                        namacustomer: rawNamaCust.toUpperCase(),
+                                        gudang: GUDANG_TARGET_LIST.join(', ')
+                                    },
+                                    data: itemsData,
+                                    total_muat: totalMuat
+                                };
+                            }
+                        } catch (err) {
+                            console.error("Gagal memproses file DO:", file.name, err);
+                        } finally {
+                            processedFiles++;
+                            if (processedFiles === files.length) {
+                                renderDaftarDOPreview();
+                                renderTabelItemMuatOtomatis();
+                                if (matchedItemsTotal === 0 && skippedGudangTotal > 0) {
+                                    miuiAlert(`File DO dibaca, namun seluruh item (${skippedGudangTotal}) bukan dari gudang WHNB-1 atau WH1-BLOK1.`);
+                                } else if (skippedGudangTotal > 0) {
+                                    miuiAlert(`Import DO selesai: ${matchedItemsTotal} item WHNB-1/WH1-BLOK1 dimuat (${skippedGudangTotal} item gudang lain diabaikan).`);
+                                }
+                            }
+                        }
+                    };
+                    reader.readAsArrayBuffer(file);
+                });
+            };
+
+            fileInput.click();
+        };
+
+        window.importFDN = function() {
+            const fileInput = document.createElement('input');
+            fileInput.type = 'file';
+            fileInput.accept = '.txt';
+            fileInput.multiple = true;
+
+            fileInput.onchange = function(e) {
+                const files = e.target.files;
+                if (!files.length) return;
+
+                let processedCount = 0;
+                Array.from(files).forEach(file => {
+                    const reader = new FileReader();
+                    reader.onload = function(event) {
+                        const textContent = event.target.result;
+                        parseTextFDNToCache(textContent, file.name);
+                        processedCount++;
+
+                        if (processedCount === files.length) {
+                            renderDaftarDOPreview();
+                            renderTabelItemMuatOtomatis();
+                        }
+                    };
+                    reader.readAsText(file);
+                });
+            };
+
+            fileInput.click();
+        };
+
+        // Parser teks .txt FDN/DN khusus gudang WHNB-1 dan WH1-BLOK1
+        window.parseTextFDNToCache = function(fileContent, fileName) {
+            const lines = fileContent.split('\n').map(line => line.trim()).filter(line => line.length > 0);
+            let dariGudangRaw = '', nomorDokumen = '', tanggal = '', tujuanRaw = '';
+            let items = {};
+            let totalMuatDoc = 0;
+
+            lines.forEach(line => {
+                if (line.includes('DARI GUDANG')) {
+                    const parts = line.split(':');
+                    if (parts.length > 1) dariGudangRaw = parts[1].trim().split(/\s{2,}/)[0].toUpperCase();
+                }
+
+                if (line.includes('NOMOR DOKUMEN') || line.includes('NO. DOKUMEN') || line.includes('NO BUKTI')) {
+                    const idx = Math.max(
+                        line.lastIndexOf('NOMOR DOKUMEN'),
+                        line.lastIndexOf('NO. DOKUMEN'),
+                        line.lastIndexOf('NO BUKTI')
+                    );
+                    const subStr = line.substring(idx);
+                    const parts = subStr.split(':');
+                    if (parts.length > 1) {
+                        nomorDokumen = parts[1].trim().split(/\s{2,}/)[0].toUpperCase();
+                    }
+                }
+
+                if (line.includes('TANGGAL')) {
+                    const match = line.match(/TANGGAL\s*:\s*([0-9\/\-]+)/i);
+                    if (match) tanggal = match[1].trim();
+                }
+
+                if (line.includes('TUJUAN')) {
+                    const lastIndex = line.lastIndexOf('TUJUAN');
+                    const subStr = line.substring(lastIndex);
+                    const parts = subStr.split(':');
+                    if (parts.length > 1) {
+                        tujuanRaw = parts[1].trim().split(/\s{2,}/)[0].toUpperCase();
+                    }
+                }
+
+                const trimmed = line.trim();
+                if (/^\d+\s+[a-zA-Z0-9\-_]+/.test(trimmed)) {
+                    const upperLine = trimmed.toUpperCase();
+                    let barisGudang = dariGudangRaw;
+                    if (upperLine.includes('WH1-BLOK1') || upperLine.includes('WH1 BLOK1') || upperLine.includes('WH1-BLOK 1')) {
+                        barisGudang = 'WH1-BLOK1';
+                    } else if (upperLine.includes('WHNB-1') || upperLine.includes('WHNB 1')) {
+                        barisGudang = 'WHNB-1';
+                    }
+
+                    const gudangTerdeteksi = normalisasiGudangTarget(barisGudang, '');
+                    if (!isGudangDiizinkan(gudangTerdeteksi)) {
+                        return;
+                    }
+
+                    const tokens = trimmed.split(/\s+/);
+                    if (tokens.length >= 2) {
+                        const qtyTokenIndex = tokens.findIndex(t => /^\d+\/\d+\/\d+\/\d+$/.test(t) || (t.includes('/') && t.split('/').length === 4));
+
+                        if (qtyTokenIndex !== -1) {
+                            const kode = tokens[1].trim().toUpperCase();
+                            const qtyParts = tokens[qtyTokenIndex].split('/').map(Number);
+
+                            if (kode) {
+                                const qtyKrt = qtyParts[0] || 0;
+                                const valBal = qtyParts[1] || 0;
+                                const valRtg = qtyParts[2] || 0;
+                                const valPcs = qtyParts[3] || 0;
+
+                                items[kode] = {
+                                    kodebarang: kode,
+                                    kodegudang: gudangTerdeteksi,
+                                    qty_b: qtyKrt,
+                                    sub_qty: { ball: valBal, rtg: valRtg, pcs: valPcs },
+                                    sub: { bal: valBal, rtg: valRtg, pcs: valPcs }
+                                };
+                                totalMuatDoc += qtyKrt;
+                            }
+                        }
+                    }
+                }
+            });
+
+            if (Object.keys(items).length === 0) {
+                miuiAlert(`File "${fileName}" tidak memiliki item dengan gudang WHNB-1 atau WH1-BLOK1.`);
+                return;
+            }
+
+            if (!nomorDokumen) {
+                nomorDokumen = fileName.replace(/\.txt$/i, '').toUpperCase();
+            }
+            if (!tujuanRaw) {
+                tujuanRaw = 'STOCK POINT';
+            }
+
+            const metaGudang = normalisasiGudangTarget(dariGudangRaw, GUDANG_DEFAULT_TARGET);
+
+            cacheCeklistFDN[nomorDokumen] = {
+                meta: {
+                    nobukti: nomorDokumen,
+                    namacustomer: tujuanRaw,
+                    tgl: tanggal || '-',
+                    gudang: metaGudang,
+                    total_muat: totalMuatDoc
+                },
+                data: items
+            };
+        };
+
+        // =========================================================
+        // PROSES PASTE DATA BOSNET (WHNB-1 & WH1-BLOK1)
+        // =========================================================
+        window.prosesDataGudangTarget = function() {
+            const metaTextarea = document.getElementById('ta-bosnet-meta');
+            const itemTextarea = document.getElementById('ta-bosnet-input');
+
+            if (!metaTextarea || !itemTextarea) return;
+
+            const metaRaw = metaTextarea.value.trim();
+            const itemRaw = itemTextarea.value.trim();
+
+            if (!metaRaw) {
+                miuiAlert("Silakan paste metadata DO/DN terlebih dahulu pada kolom atas!");
+                return;
+            }
+
+            if (!itemRaw) {
+                miuiAlert("Silakan paste detail item WHNB-1 / WH1-BLOK1 pada kolom bawah!");
+                return;
+            }
+
+            const matchNoDoMeta = metaRaw.match(/(DO-[A-Z0-9\-]+|DN-[A-Z0-9\-]+|FDN-[A-Z0-9\-]+)/i);
+            if (!matchNoDoMeta) {
+                metaTextarea.value = '';
+                itemTextarea.value = '';
+                miuiAlert("Format Nomor DO/DN tidak valid pada metadata yang dipaste!");
+                return;
+            }
+            const metaNoDo = matchNoDoMeta[1].trim().toUpperCase();
+            const isDocDN = metaNoDo.startsWith('DN-') || metaNoDo.startsWith('FDN-');
+
+            const matchTglMeta = metaRaw.match(/(\d{2}\/\d{2}\/\d{4})/);
+            const metaTanggal = matchTglMeta ? matchTglMeta[1] : '';
+
+            let metaCustomer = 'NAMA TUJUAN';
+            const idxNoDoEnd = metaRaw.indexOf(metaNoDo) + metaNoDo.length;
+            let sisaMeta = metaRaw.substring(idxNoDoEnd).trim();
+            if (metaTanggal) {
+                sisaMeta = sisaMeta.replace(metaTanggal, '').trim();
+            }
+            sisaMeta = sisaMeta.replace(/^[A-Z0-9\-]+/, '').trim();
+            if (sisaMeta) {
+                metaCustomer = sisaMeta.toUpperCase();
+            }
+
+            let tglFormatted = '';
+            let tglDisplay = metaTanggal || '16/12/2026';
+            if (metaTanggal) {
+                const partsTgl = metaTanggal.split('/');
+                if (partsTgl.length === 3) {
+                    tglFormatted = `${partsTgl[2]}_${partsTgl[1]}_${partsTgl[0]}`;
+                }
+            }
+            if (!tglFormatted) {
+                const d = new Date();
+                tglFormatted = `${d.getFullYear()}_${String(d.getMonth() + 1).padStart(2, '0')}_${String(d.getDate()).padStart(2, '0')}`;
+            }
+
+            const lines = itemRaw.split('\n').map(line => line.trim()).filter(line => line.length > 0);
+            let importedCount = 0;
+            let mismatchDetected = false;
+            let ignoredOtherWarehouse = 0;
+
+            lines.forEach((line) => {
+                const upperLine = line.toUpperCase();
+                const matchedGudangToken = GUDANG_TARGET_LIST.find(g => upperLine.includes(g));
+
+                if (!matchedGudangToken) {
+                    if (upperLine.includes('WH') || upperLine.includes('BLOK') || /\d+\/\d+\/\d+\/\d+/.test(upperLine)) {
+                        ignoredOtherWarehouse++;
+                    }
+                    return;
+                }
+
+                const matchNoDoLine = line.match(/(DO-[A-Z0-9\-]+|DN-[A-Z0-9\-]+|FDN-[A-Z0-9\-]+)/i);
+                if (!matchNoDoLine) return;
+                const lineNoDo = matchNoDoLine[1].trim().toUpperCase();
+
+                if (lineNoDo !== metaNoDo) {
+                    mismatchDetected = true;
+                    return;
+                }
+
+                try {
+                    const gudang = matchedGudangToken;
+                    const idxGudang = upperLine.indexOf(gudang);
+                    const bagianSebelumGudang = line.substring(0, idxGudang);
+
+                    const matchesQty = bagianSebelumGudang.match(/(\d+\/\d+\/\d+\/\d+)/g);
+                    if (!matchesQty || matchesQty.length === 0) return;
+
+                    let qtyStr = matchesQty[matchesQty.length - 1];
+                    for (let m of matchesQty) {
+                        if (m !== "0/0/0/0" && m !== "0/0/0/00") {
+                            qtyStr = m;
+                        }
+                    }
+
+                    const qtyParts = qtyStr.split('/');
+                    const qtyKarton = Number(qtyParts[0] || 0);
+                    const qtyBall   = Number(qtyParts[1] || 0);
+                    const qtyRtg    = Number(qtyParts[2] || 0);
+                    const qtyPcs    = Number(qtyParts[3] || 0);
+
+                    if (qtyKarton <= 0 && qtyBall <= 0 && qtyRtg <= 0 && qtyPcs <= 0) return;
+
+                    const idxNoDo = bagianSebelumGudang.indexOf(lineNoDo);
+                    const idxQty = bagianSebelumGudang.lastIndexOf(qtyStr);
+                    if (idxNoDo === -1 || idxQty === -1) return;
+
+                    let sisaTengah = bagianSebelumGudang.substring(idxNoDo + lineNoDo.length, idxQty).trim();
+                    const tokens = sisaTengah.split(/\s+/);
+                    const kodeBarang = tokens[0] ? tokens[0].toUpperCase() : '';
+
+                    if (!kodeBarang) return;
+
+                    const noBuktiDigits = metaNoDo.replace(/\D/g, '');
+                    const last5NoBukti = noBuktiDigits.length >= 5 ? noBuktiDigits.slice(-5) : noBuktiDigits;
+
+                    if (isDocDN) {
+                        if (!cacheCeklistFDN[metaNoDo]) {
+                            cacheCeklistFDN[metaNoDo] = {
+                                meta: { nobukti: metaNoDo, tgl: tglDisplay, namacustomer: metaCustomer, gudang, total_muat: 0 },
+                                data: {}
+                            };
+                        }
+                        if (!cacheCeklistFDN[metaNoDo].data[kodeBarang]) {
+                            cacheCeklistFDN[metaNoDo].data[kodeBarang] = {
+                                kodebarang: kodeBarang, kodegudang: gudang, qty_b: 0, sub_qty: { ball: 0, rtg: 0, pcs: 0 }
+                            };
+                        }
+                        cacheCeklistFDN[metaNoDo].data[kodeBarang].qty_b += qtyKarton;
+                        cacheCeklistFDN[metaNoDo].data[kodeBarang].sub_qty.ball += qtyBall;
+                        cacheCeklistFDN[metaNoDo].data[kodeBarang].sub_qty.rtg += qtyRtg;
+                        cacheCeklistFDN[metaNoDo].data[kodeBarang].sub_qty.pcs += qtyPcs;
+
+                        let totalMuatDN = 0;
+                        Object.keys(cacheCeklistFDN[metaNoDo].data).forEach((kb) => {
+                            totalMuatDN += cacheCeklistFDN[metaNoDo].data[kb].qty_b;
+                        });
+                        cacheCeklistFDN[metaNoDo].meta.total_muat = totalMuatDN;
+                    } else {
+                        let cleanCust = metaCustomer.replace(/ MT /g, '').replace(/[\/\-\_\.\s]+/g, '_').replace(/^_+|_+$/g, '');
+                        const targetCacheKey = `${tglFormatted}_${cleanCust}_${last5NoBukti}`.toUpperCase();
+
+                        if (!cacheCeklistDO[targetCacheKey]) {
+                            cacheCeklistDO[targetCacheKey] = {
+                                meta: { nobukti: metaNoDo, tgl: tglDisplay, namacustomer: metaCustomer },
+                                data: {},
+                                total_muat: 0
+                            };
+                        }
+
+                        if (!cacheCeklistDO[targetCacheKey].data[kodeBarang]) {
+                            cacheCeklistDO[targetCacheKey].data[kodeBarang] = {
+                                kodebarang: kodeBarang, kodegudang: gudang, qty_b: 0, sub_qty: { ball: 0, rtg: 0, pcs: 0 }
+                            };
+                        }
+
+                        cacheCeklistDO[targetCacheKey].data[kodeBarang].qty_b += qtyKarton;
+                        cacheCeklistDO[targetCacheKey].data[kodeBarang].sub_qty.ball += qtyBall;
+                        cacheCeklistDO[targetCacheKey].data[kodeBarang].sub_qty.rtg += qtyRtg;
+                        cacheCeklistDO[targetCacheKey].data[kodeBarang].sub_qty.pcs += qtyPcs;
+
+                        let totalMuatDO = 0;
+                        Object.keys(cacheCeklistDO[targetCacheKey].data).forEach((kb) => {
+                            totalMuatDO += cacheCeklistDO[targetCacheKey].data[kb].qty_b;
+                        });
+                        cacheCeklistDO[targetCacheKey].total_muat = totalMuatDO;
+                    }
+
+                    importedCount++;
+                } catch (err) {
+                    console.error("Gagal memproses baris gudang:", line, err);
+                }
+            });
+
+            if (mismatchDetected) {
+                metaTextarea.value = '';
+                itemTextarea.value = '';
+                miuiAlert("Peringatan: Nomor DO/DN Tujuan tidak sama dengan Nomor DO/DN pada baris item yang dipaste!");
+                return;
+            }
+
+            if (importedCount > 0) {
+                metaTextarea.value = '';
+                itemTextarea.value = '';
+                renderDaftarDOPreview();
+                renderTabelItemMuatOtomatis();
+                const infoAbai = ignoredOtherWarehouse > 0 ? ` (${ignoredOtherWarehouse} baris di luar WHNB-1 & WH1-BLOK1 diabaikan)` : '';
+                miuiAlert(`Berhasil memproses ${importedCount} item WHNB-1 / WH1-BLOK1 untuk ${metaCustomer}${infoAbai}!`);
+            } else {
+                metaTextarea.value = '';
+                itemTextarea.value = '';
+                miuiAlert("Tidak ditemukan item valid dengan gudang WHNB-1 atau WH1-BLOK1!");
+            }
+        };
+
+        window.hapusCacheDO = function(key) {
+            if (cacheCeklistDO[key]) {
+                delete cacheCeklistDO[key];
+                renderDaftarDOPreview();
+                renderTabelItemMuatOtomatis();
+            }
+        };
+
+        window.hapusCacheFDN = function(key) {
+            if (cacheCeklistFDN[key]) {
+                delete cacheCeklistFDN[key];
+                renderDaftarDOPreview();
+                renderTabelItemMuatOtomatis();
+            }
+        };
+
+        function renderDaftarDOPreview() {
+            const container = document.getElementById('container-list-fdn-ceklist');
+            if (!container) return;
+
+            const keysDO = Object.keys(cacheCeklistDO);
+            const keysFDN = Object.keys(cacheCeklistFDN);
+
+            if (keysDO.length === 0 && keysFDN.length === 0) {
+                container.innerHTML = `<div class="text-slate-400 italic text-[10px]">Belum ada data DO atau FDN diimpor...</div>`;
+                return;
+            }
+
+            let html = '';
+
+            if (keysDO.length > 0) {
+                html += `<div class="text-[9px] font-black text-orange-700 uppercase mb-1 border-b border-orange-200 pb-0.5">Daftar DO (WHNB-1 &amp; WH1-BLOK1)</div>`;
+                keysDO.forEach((key, index) => {
+                    const item = cacheCeklistDO[key];
+                    const jumlahItem = item.data ? Object.keys(item.data).length : 0;
+                    const totalMuatDO = item.meta?.total_muat || item.total_muat || 0;
+                    html += `
+                        <div class="flex items-center justify-between bg-white border border-orange-200 rounded p-1 mb-1 text-[10px]">
+                            <span class="font-bold text-slate-700 truncate pr-2">${index + 1}. ${item.meta.tgl} | ${item.meta.nobukti} | ${item.meta.namacustomer}</span>
+                            <div class="flex items-center space-x-1.5 shrink-0">
+                                <span class="bg-orange-600 text-white px-1.5 py-0.5 rounded text-[9px] font-bold">TOTAL BARANG: ${totalMuatDO} KRT [${jumlahItem} Item]</span>
+                                <button type="button" onclick="hapusCacheDO('${key}')" class="text-red-500 hover:text-red-700 p-0.5 transition" title="Hapus DO ini">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                });
+            }
+
+            if (keysFDN.length > 0) {
+                html += `<div class="text-[9px] font-black text-amber-700 uppercase mt-2 mb-1 border-b border-slate-200 pb-0.5">Daftar FDN / DN (WHNB-1 &amp; WH1-BLOK1)</div>`;
+                keysFDN.forEach((key, index) => {
+                    const item = cacheCeklistFDN[key];
+                    const jumlahItem = item.data ? Object.keys(item.data).length : 0;
+                    const totalMuatFDN = item.meta?.total_muat || item.total_muat || 0;
+                    html += `
+                        <div class="flex items-center justify-between bg-white border border-slate-300 rounded p-1 mb-1 text-[10px]">
+                            <span class="font-bold text-slate-700 truncate pr-2">${index + 1}. ${item.meta.tgl} | ${item.meta.nobukti} | ${item.meta.namacustomer}</span>
+                            <div class="flex items-center space-x-1.5 shrink-0">
+                                <span class="bg-amber-600 text-white px-1.5 py-0.5 rounded text-[9px] font-bold">TOTAL BARANG: ${totalMuatFDN} KRT [${jumlahItem} Item]</span>
+                                <button type="button" onclick="hapusCacheFDN('${key}')" class="text-red-500 hover:text-red-700 p-0.5 transition" title="Hapus FDN/DN ini">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                });
+            }
+
+            container.innerHTML = html;
+        }
+
+        function renderTabelItemMuatOtomatis() {
+            const tbody = document.getElementById('tabel-item-ceklist-body');
+            const infoTotalEl = document.getElementById('info-total-muat-keseluruhan');
+            if (!tbody) return;
+
+            let html = '';
+            let hasData = false;
+            let grandTotalQty = 0;
+            let grandTotalItemCount = 0;
+            let semuaItemBarangAktif = [];
+
+            const warnaBgList = [
+                'bg-white', 'bg-orange-50/60', 'bg-blue-50/60', 'bg-emerald-50/60',
+                'bg-amber-50/60', 'bg-purple-50/60', 'bg-rose-50/60', 'bg-cyan-50/60'
+            ];
+
+            const mappingWarnaNoBukti = {};
+            let colorIndex = 0;
+
+            const allKeys = [...Object.keys(cacheCeklistDO), ...Object.keys(cacheCeklistFDN)];
+            allKeys.forEach((key) => {
+                const obj = cacheCeklistDO[key] || cacheCeklistFDN[key];
+                const noBukti = obj.meta.nobukti;
+                if (!(noBukti in mappingWarnaNoBukti)) {
+                    mappingWarnaNoBukti[noBukti] = warnaBgList[colorIndex % warnaBgList.length];
+                    colorIndex++;
+                }
+            });
+
+            function getSubQtyText(subQty) {
+                if (!subQty) return '';
+                let parts = [];
+                if (Number(subQty.ball) > 0) parts.push(`${subQty.ball} ball`);
+                if (Number(subQty.rtg) > 0) parts.push(`${subQty.rtg} rtg`);
+                if (Number(subQty.pcs) > 0) parts.push(`${subQty.pcs} pcs`);
+                if (parts.length === 0) return '';
+                return parts.join(' ');
+            }
+
+            Object.keys(cacheCeklistDO).forEach((key) => {
+                const doObj = cacheCeklistDO[key];
+                const items = doObj.data;
+                const noBukti = doObj.meta.nobukti;
+                const warnaBg = mappingWarnaNoBukti[noBukti] || 'bg-white';
+
+                Object.keys(items).forEach((itemKey) => {
+                    const row = items[itemKey];
+                    const gdgValid = normalisasiGudangTarget(row.kodegudang, '');
+                    if (!isGudangDiizinkan(gdgValid)) return;
+
+                    hasData = true;
+                    const qty = Number(row.qty_b || 0);
+                    grandTotalQty += qty;
+                    grandTotalItemCount += 1;
+
+                    semuaItemBarangAktif.push({ kodebarang: row.kodebarang, qty_b: qty });
+
+                    html += `
+                        <tr class="border-b ${warnaBg} hover:opacity-90 text-[11px] transition-colors">
+                            <td class="p-1.5 border font-bold text-slate-800">${row.kodebarang}</td>
+                            <td class="p-1.5 border text-center font-bold text-orange-700">${qty}</td>
+                            <td class="p-1.5 border text-center text-slate-600 font-semibold">${gdgValid}</td>
+                            <td class="p-1.5 border text-slate-600 font-mono font-semibold">${noBukti}</td>
+                        </tr>
+                    `;
+
+                    const subQtyString = getSubQtyText(row.sub_qty);
+                    if (subQtyString) {
+                        html += `
+                            <tr class="border-b ${warnaBg} bg-amber-50/40 text-[10px] italic">
+                                <td colspan="4" class="px-3 py-1 border text-amber-900 font-medium">
+                                    <span class="font-bold text-slate-700 not-italic">${row.kodebarang}</span> &nbsp;&rarr;&nbsp;
+                                    <span class="text-orange-800 font-bold">${subQtyString}</span>
+                                </td>
+                            </tr>
+                        `;
+                    }
+                });
+            });
+
+            Object.keys(cacheCeklistFDN).forEach((key) => {
+                const fdnObj = cacheCeklistFDN[key];
+                const items = fdnObj.data;
+                const noBukti = fdnObj.meta.nobukti;
+                const warnaBg = mappingWarnaNoBukti[noBukti] || 'bg-white';
+
+                Object.keys(items).forEach((itemKey) => {
+                    const row = items[itemKey];
+                    const gdgValid = normalisasiGudangTarget(row.kodegudang, '');
+                    if (!isGudangDiizinkan(gdgValid)) return;
+
+                    hasData = true;
+                    const qty = Number(row.qty_b || 0);
+                    grandTotalQty += qty;
+                    grandTotalItemCount += 1;
+
+                    semuaItemBarangAktif.push({ kodebarang: row.kodebarang, qty_b: qty });
+
+                    html += `
+                        <tr class="border-b ${warnaBg} hover:opacity-90 text-[11px] transition-colors">
+                            <td class="p-1.5 border font-bold text-slate-800">${row.kodebarang}</td>
+                            <td class="p-1.5 border text-center font-bold text-blue-700">${qty}</td>
+                            <td class="p-1.5 border text-center text-slate-600 font-semibold">${gdgValid}</td>
+                            <td class="p-1.5 border text-slate-600 font-mono font-semibold">${noBukti}</td>
+                        </tr>
+                    `;
+
+                    const subQtyString = getSubQtyText(row.sub_qty);
+                    if (subQtyString) {
+                        html += `
+                            <tr class="border-b ${warnaBg} bg-amber-50/40 text-[10px] italic">
+                                <td colspan="4" class="px-3 py-1 border text-amber-900 font-medium">
+                                    <span class="font-bold text-slate-700 not-italic">${row.kodebarang}</span> &nbsp;&rarr;&nbsp;
+                                    <span class="text-orange-800 font-bold">${subQtyString}</span>
+                                </td>
+                            </tr>
+                        `;
+                    }
+                });
+            });
+
+            if (!hasData) {
+                tbody.innerHTML = `<tr><td colspan="4" class="p-3 text-center text-slate-400 italic text-xs">Belum ada data barang (WHNB-1 &amp; WH1-BLOK1)...</td></tr>`;
+                if (infoTotalEl) infoTotalEl.innerText = `TOTAL MUAT KESELURUHAN: 0 KRT [0 Item]`;
+                if (typeof updateRekapKelompok === 'function') updateRekapKelompok({});
+                return;
+            }
+
+            tbody.innerHTML = html;
+            if (infoTotalEl) {
+                infoTotalEl.innerText = `TOTAL MUAT KESELURUHAN: ${grandTotalQty} KRT [${grandTotalItemCount} Item]`;
+            }
+
+            if (typeof updateRekapKelompok === 'function') {
+                updateRekapKelompok(semuaItemBarangAktif, grandTotalQty);
+            }
+        }
+
+        function hitungKelompokKodeBarang(kodeBarang) {
+            const kode = String(kodeBarang || '').toUpperCase().trim();
+            if (kode.startsWith('MRL') || kode.startsWith('MTL') || kode.startsWith('ISEL') || kode.startsWith('MEL')) return 'DIY';
+            if (kode.startsWith('MTR') || kode.startsWith('PDR')) return 'MTR/PDR';
+            if (kode.startsWith('MRR') && kode.endsWith('EA')) return 'MRR EA';
+            if (kode.startsWith('MRR') || (kode.startsWith('CRR') && kode.endsWith('EA'))) return 'MRR/CRR EA';
+            if (kode.startsWith('CRR') || kode.startsWith('THR')) return 'CRR/THR';
+            if (kode.startsWith('MOR') || kode.startsWith('MOB')) return 'MOR/MOB';
+            if (kode.startsWith('MP') || kode.startsWith('LTGR') || kode.startsWith('MTGR')) return 'MP/LTGR/MTGR';
+            if (kode.startsWith('MJR')) return 'MJR';
+            return 'Lainnya';
+        }
+
+        window.updateRekapKelompok = function(listBarangObj, targetTotal = 0) {
+            const checkEl = document.getElementById('val-grp-diy');
+            if (!checkEl) return;
+
+            let rekap = {
+                'DIY': 0, 'MTR/PDR': 0, 'CRR/THR': 0, 'MRR/CRR EA': 0,
+                'MRR EA': 0, 'MOR/MOB': 0, 'MP/LTGR/MTGR': 0, 'MJR': 0
+            };
+
+            let totalSemuaKelompok = 0;
+            const itemsArray = Array.isArray(listBarangObj) ? listBarangObj : Object.values(listBarangObj || {});
+
+            itemsArray.forEach(item => {
+                const kode = item.kodebarang || item.kode || '';
+                const qty = Number(item.qty_b || item.qty || item.qty_utama || 0);
+                const kelompok = hitungKelompokKodeBarang(kode);
+                if (rekap.hasOwnProperty(kelompok)) rekap[kelompok] += qty;
+                totalSemuaKelompok += qty;
+            });
+
+            document.getElementById('val-grp-diy').innerText = rekap['DIY'] > 0 ? rekap['DIY'] : '-';
+            document.getElementById('val-grp-mtrpdr').innerText = rekap['MTR/PDR'] > 0 ? rekap['MTR/PDR'] : '-';
+            document.getElementById('val-grp-crrthr').innerText = rekap['CRR/THR'] > 0 ? rekap['CRR/THR'] : '-';
+            document.getElementById('val-grp-mrrcrrea').innerText = rekap['MRR/CRR EA'] > 0 ? rekap['MRR/CRR EA'] : '-';
+            document.getElementById('val-grp-mrrea').innerText = rekap['MRR EA'] > 0 ? rekap['MRR EA'] : '-';
+            document.getElementById('val-grp-mormob').innerText = rekap['MOR/MOB'] > 0 ? rekap['MOR/MOB'] : '-';
+            document.getElementById('val-grp-mpltgrmtgr').innerText = rekap['MP/LTGR/MTGR'] > 0 ? rekap['MP/LTGR/MTGR'] : '-';
+            document.getElementById('val-grp-mjr').innerText = rekap['MJR'] > 0 ? rekap['MJR'] : '-';
+
+            const totalQtyEl = document.getElementById('rekap-total-qty');
+            if (totalQtyEl) totalQtyEl.innerText = `TOTAL = ${totalSemuaKelompok} KRT`;
+
+            const statusBadge = document.getElementById('status-rekap-kelompok');
+            if (statusBadge) {
+                if (targetTotal === 0 && totalSemuaKelompok === 0) {
+                    statusBadge.innerText = '';
+                    statusBadge.className = '';
+                } else if (totalSemuaKelompok === targetTotal) {
+                    statusBadge.innerText = '[ SESUAI ]';
+                    statusBadge.className = 'text-[8px] bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded font-bold';
+                } else {
+                    const selisih = totalSemuaKelompok - targetTotal;
+                    const ket = selisih > 0 ? `[ LEBIH ${selisih} ]` : `[ KURANG ${Math.abs(selisih)} ]`;
+                    statusBadge.innerText = ket;
+                    statusBadge.className = 'text-[8px] bg-rose-100 text-rose-700 px-1.5 py-0.5 rounded font-bold';
+                }
+            }
+        };
+
+        // =========================================================
+        // CETAK CEKLIST MUAT & SIMPAN KE INDEXEDDB (WHNB-1 & WH1-BLOK1)
+        // =========================================================
+        window.cetakCeklistMuat = function() {
+            const keysDO = Object.keys(cacheCeklistDO || {});
+            const keysFDN = Object.keys(cacheCeklistFDN || {});
+
+            if (keysDO.length === 0 && keysFDN.length === 0 && (!dataTitipanList || dataTitipanList.length === 0)) {
+                miuiAlert("Belum ada data DO, FDN/DN (WHNB-1 & WH1-BLOK1), atau Titipan untuk dicetak!");
+                return;
+            }
+
+            const hasDO = keysDO.length > 0;
+            const listTujuanUnik = new Set();
+
+            keysDO.forEach(k => {
+                const item = cacheCeklistDO[k];
+                if (item?.meta?.namacustomer) listTujuanUnik.add(String(item.meta.namacustomer).trim().toUpperCase());
+            });
+
+            keysFDN.forEach(k => {
+                const item = cacheCeklistFDN[k];
+                if (item?.meta?.namacustomer) listTujuanUnik.add(String(item.meta.namacustomer).trim().toUpperCase());
+            });
+
+            const canMerge = listTujuanUnik.size > 1;
+
+            const eksekusiSimpan = async function(isMerged) {
+                const timestampNow = new Date().toISOString();
+                let savedPromises = [];
+
+                function normalizeCustomerName(rawName) {
+                    let clean = String(rawName || '').toUpperCase();
+                    return clean.replace(/ MT /g, '')
+                                .replace(/[\/\-\_\.\s]+/g, '_')
+                                .replace(/^_+|_+$/g, '');
+                }
+
+                async function getUniqueMuatId(baseMuatId, storeName) {
+                    let candidateId = baseMuatId;
+                    let counter = 2;
+                    while (true) {
+                        const existing = await idbGet(storeName, candidateId);
+                        if (!existing) {
+                            return candidateId;
+                        }
+                        candidateId = `${baseMuatId}_${counter}`;
+                        counter++;
+                    }
+                }
+
+                // 1. Olah Data DO (hanya WHNB-1 & WH1-BLOK1)
+                const groupedDO = {};
+                for (const key of keysDO) {
+                    const item = cacheCeklistDO[key];
+                    const parts = key.split('_');
+                    if (parts.length >= 4) {
+                        const tglPart = `${parts[0]}_${parts[1]}_${parts[2]}`;
+                        const rawCust = item.meta.namacustomer;
+                        const custNormalized = normalizeCustomerName(rawCust);
+                        const baseMuatId = `${tglPart}_${custNormalized}`.toUpperCase();
+
+                        const muatId = await getUniqueMuatId(baseMuatId, 'ceklist_do');
+
+                        if (!groupedDO[muatId]) {
+                            groupedDO[muatId] = {
+                                meta: { tgl: item.meta.tgl, namacustomer: rawCust, timestamp_update: timestampNow },
+                                payloadDO: {}, total_muat_all: 0, allItems: []
+                            };
+                        }
+
+                        const noBuktiDigits = item.meta.nobukti.replace(/\D/g, '');
+                        const last5NoBukti = noBuktiDigits.length >= 5 ? noBuktiDigits.slice(-5) : noBuktiDigits;
+
+                        const itemsData = {};
+                        let totalMuatDO = 0;
+
+                        Object.keys(item.data).forEach((kb) => {
+                            const rowItem = item.data[kb];
+                            const gdgValid = normalisasiGudangTarget(rowItem.kodegudang, '');
+                            if (!isGudangDiizinkan(gdgValid)) return;
+
+                            const krtVal = Number(rowItem.qty_b || 0);
+                            const subQtyVal = rowItem.sub_qty || { ball: 0, rtg: 0, pcs: 0 };
+
+                            itemsData[kb] = {
+                                kodebarang: rowItem.kodebarang || kb,
+                                kodegudang: gdgValid,
+                                qty_b: krtVal,
+                                sub_qty: {
+                                    ball: Number(subQtyVal.ball || 0),
+                                    rtg: Number(subQtyVal.rtg || 0),
+                                    pcs: Number(subQtyVal.pcs || 0)
+                                }
+                            };
+
+                            totalMuatDO += krtVal;
+                            groupedDO[muatId].allItems.push({ kodebarang: kb, qty_b: krtVal });
+                        });
+
+                        if (Object.keys(itemsData).length > 0) {
+                            if (groupedDO[muatId].payloadDO[last5NoBukti]) {
+                                Object.keys(itemsData).forEach((kb) => {
+                                    if (groupedDO[muatId].payloadDO[last5NoBukti].data[kb]) {
+                                        groupedDO[muatId].payloadDO[last5NoBukti].data[kb].qty_b += itemsData[kb].qty_b;
+                                        groupedDO[muatId].payloadDO[last5NoBukti].data[kb].sub_qty.ball += itemsData[kb].sub_qty.ball;
+                                        groupedDO[muatId].payloadDO[last5NoBukti].data[kb].sub_qty.rtg += itemsData[kb].sub_qty.rtg;
+                                        groupedDO[muatId].payloadDO[last5NoBukti].data[kb].sub_qty.pcs += itemsData[kb].sub_qty.pcs;
+                                    } else {
+                                        groupedDO[muatId].payloadDO[last5NoBukti].data[kb] = itemsData[kb];
+                                    }
+                                });
+                                groupedDO[muatId].payloadDO[last5NoBukti].meta.total_muat += totalMuatDO;
+                            } else {
+                                groupedDO[muatId].payloadDO[last5NoBukti] = {
+                                    meta: { nobukti: item.meta.nobukti, tgl: item.meta.tgl, total_muat: totalMuatDO },
+                                    data: itemsData
+                                };
+                            }
+                            groupedDO[muatId].total_muat_all += totalMuatDO;
+                        }
+                    }
+                }
+
+                // 2. Olah Data FDN / DN (hanya WHNB-1 & WH1-BLOK1)
+                const groupedFDN = {};
+                for (const key of keysFDN) {
+                    const item = cacheCeklistFDN[key];
+                    const meta = item.meta || {};
+                    const rawTgl = meta.tgl || '';
+                    let tglPart = rawTgl.replace(/\//g, '_') || '16_12_2026';
+
+                    const rawCust = meta.namacustomer || key;
+                    const custNormalized = normalizeCustomerName(rawCust);
+                    const baseMuatId = `${tglPart}_${custNormalized}`.toUpperCase();
+
+                    const muatId = await getUniqueMuatId(baseMuatId, 'ceklist_fdn');
+
+                    if (!groupedFDN[muatId]) {
+                        groupedFDN[muatId] = {
+                            meta: { tgl: meta.tgl, namacustomer: rawCust, timestamp_update: timestampNow },
+                            payloadFDN: {}, total_muat_all: 0, allItems: []
+                        };
+                    }
+
+                    const noBuktiDigits = String(meta.nobukti || key).replace(/\D/g, '');
+                    const last5NoBukti = noBuktiDigits.length >= 5 ? noBuktiDigits.slice(-5) : noBuktiDigits;
+
+                    const itemsData = {};
+                    let totalMuatFDN = 0;
+
+                    Object.keys(item.data || {}).forEach((kb) => {
+                        const rowItem = item.data[kb];
+                        const gdgValid = normalisasiGudangTarget(rowItem.kodegudang, '');
+                        if (!isGudangDiizinkan(gdgValid)) return;
+
+                        const krtVal = Number(rowItem.qty_b || rowItem.qty_utama || 0);
+                        const subQtyVal = rowItem.sub_qty || { ball: 0, rtg: 0, pcs: 0 };
+
+                        itemsData[kb] = {
+                            kodebarang: rowItem.kodebarang || kb,
+                            kodegudang: gdgValid,
+                            qty_b: krtVal,
+                            sub_qty: {
+                                ball: Number(subQtyVal.ball || 0),
+                                rtg: Number(subQtyVal.rtg || 0),
+                                pcs: Number(subQtyVal.pcs || 0)
+                            }
+                        };
+
+                        totalMuatFDN += krtVal;
+                        groupedFDN[muatId].allItems.push({ kodebarang: kb, qty_b: krtVal });
+                    });
+
+                    if (Object.keys(itemsData).length > 0) {
+                        groupedFDN[muatId].payloadFDN[last5NoBukti] = {
+                            meta: { nobukti: meta.nobukti || key, tgl: meta.tgl, total_muat: totalMuatFDN },
+                            data: itemsData
+                        };
+                        groupedFDN[muatId].total_muat_all += totalMuatFDN;
+                    }
+                }
+
+                // 3. Titipan
+                const titipanDataObj = {};
+                if (Array.isArray(dataTitipanList) && dataTitipanList.length > 0) {
+                    dataTitipanList.forEach((t) => {
+                        const rawKat = String(t.kategori || 'PROMOSI').toLowerCase();
+                        const kategoriClean = rawKat.replace(/[\/\s]+/g, '_').toUpperCase();
+                        const namaBarang = String(t.nama || '').replace(/[\/\s]+/g, '_').toUpperCase();
+                        const rawQty = Number(t.qty || 0);
+
+                        if (!titipanDataObj[kategoriClean]) titipanDataObj[kategoriClean] = {};
+                        const titipanKey = `${namaBarang}_${rawQty}`;
+                        titipanDataObj[kategoriClean][titipanKey] = { namabarang: namaBarang, qty: rawQty };
+                    });
+                }
+
+                function generateRekapPayload(itemsArray) {
+                    let rekap = { 'DIY': 0, 'MTR_PDR': 0, 'CRR_THR': 0, 'MRR_CRR_EA': 0, 'MRR_EA': 0, 'MOR_MOB': 0, 'MP_LTGR_MTGR': 0, 'MJR': 0, 'LAINNYA': 0 };
+                    itemsArray.forEach(item => {
+                        const kelompok = hitungKelompokKodeBarang(item.kodebarang);
+                        let rtdbKey = 'LAINNYA';
+                        if (kelompok === 'DIY') rtdbKey = 'DIY';
+                        else if (kelompok === 'MTR/PDR') rtdbKey = 'MTR_PDR';
+                        else if (kelompok === 'CRR/THR') rtdbKey = 'CRR_THR';
+                        else if (kelompok === 'MRR/CRR EA') rtdbKey = 'MRR_CRR_EA';
+                        else if (kelompok === 'MRR EA') rtdbKey = 'MRR_EA';
+                        else if (kelompok === 'MOR/MOB') rtdbKey = 'MOR_MOB';
+                        else if (kelompok === 'MP/LTGR/MTGR') rtdbKey = 'MP_LTGR_MTGR';
+                        else if (kelompok === 'MJR') rtdbKey = 'MJR';
+
+                        if (rekap.hasOwnProperty(rtdbKey)) rekap[rtdbKey] += Number(item.qty_b || 0);
+                        else rekap['LAINNYA'] += Number(item.qty_b || 0);
+                    });
+                    return rekap;
+                }
+
+                let printPayloads = [];
+
+                if (isMerged && listTujuanUnik.size > 1) {
+                    let mainNodePath = '';
+                    let mainKey = '';
+                    let mainGroup = null;
+
+                    if (hasDO && Object.keys(groupedDO).length > 0) {
+                        mainNodePath = 'ceklist_do';
+                        mainKey = Object.keys(groupedDO)[0];
+                        mainGroup = groupedDO[mainKey];
+                    } else if (Object.keys(groupedFDN).length > 0) {
+                        mainNodePath = 'ceklist_fdn';
+                        mainKey = Object.keys(groupedFDN)[0];
+                        mainGroup = groupedFDN[mainKey];
+                    }
+
+                    if (!mainGroup) {
+                        miuiAlert("Tidak ada item gudang WHNB-1 / WH1-BLOK1 yang dapat disimpan.");
+                        return;
+                    }
+
+                    const mergedFdnObj = {};
+
+                    Object.keys(groupedDO).forEach((doMuatId) => {
+                        if (hasDO && doMuatId === mainKey) return;
+                        const doGroup = groupedDO[doMuatId];
+                        const tujuanNama = String(doGroup.meta.namacustomer || doMuatId).toUpperCase().replace(/STOCK POINT/g, 'SP');
+
+                        Object.keys(doGroup.payloadDO).forEach((subNoBukti) => {
+                            const subObj = doGroup.payloadDO[subNoBukti];
+                            Object.keys(subObj.data || {}).forEach((kb) => {
+                                const itm = subObj.data[kb];
+                                const gdgValid = normalisasiGudangTarget(itm.kodegudang, GUDANG_DEFAULT_TARGET);
+                                const keyUnique = `DO_${subNoBukti}_${kb}`;
+                                const qtyVal = Number(itm.qty_b || 0);
+
+                                mergedFdnObj[keyUnique] = { kodebarang: kb, qty: qtyVal, nobukti: subNoBukti, tujuan: tujuanNama, kodegudang: gdgValid };
+                                mainGroup.allItems.push({ kodebarang: kb, qty_b: qtyVal });
+                                mainGroup.total_muat_all += qtyVal;
+                            });
+                        });
+                    });
+
+                    Object.keys(groupedFDN).forEach((fdnMuatId) => {
+                        if (!hasDO && fdnMuatId === mainKey) return;
+                        const fdnGroup = groupedFDN[fdnMuatId];
+                        const tujuanNama = String(fdnGroup.meta.namacustomer || fdnMuatId).toUpperCase().replace(/STOCK POINT/g, 'SP');
+
+                        Object.keys(fdnGroup.payloadFDN).forEach((subNoBukti) => {
+                            const fdnSubObj = fdnGroup.payloadFDN[subNoBukti];
+                            Object.keys(fdnSubObj.data || {}).forEach((kb) => {
+                                const itm = fdnSubObj.data[kb];
+                                const gdgValid = normalisasiGudangTarget(itm.kodegudang, GUDANG_DEFAULT_TARGET);
+                                const keyUnique = `FDN_${subNoBukti}_${kb}`;
+                                const qtyVal = Number(itm.qty_b || itm.qty_utama || 0);
+
+                                mergedFdnObj[keyUnique] = { kodebarang: kb, qty: qtyVal, nobukti: subNoBukti, tujuan: tujuanNama, kodegudang: gdgValid };
+                                mainGroup.allItems.push({ kodebarang: kb, qty_b: qtyVal });
+                                mainGroup.total_muat_all += qtyVal;
+                            });
+                        });
+                    });
+
+                    titipanDataObj['FDN_GABUNGAN'] = mergedFdnObj;
+
+                    const finalPayload = Object.assign({ meta: mainGroup.meta }, (mainNodePath === 'ceklist_do' ? mainGroup.payloadDO : mainGroup.payloadFDN), {
+                        rekap: generateRekapPayload(mainGroup.allItems),
+                        titipan: titipanDataObj,
+                        total_muat_keseluruhan: mainGroup.total_muat_all
+                    });
+
+                    savedPromises.push(idbSet(mainNodePath, mainKey, finalPayload));
+                    printPayloads.push({ nodePath: mainNodePath, muatId: mainKey, payload: finalPayload });
+                } else {
+                    Object.keys(groupedDO).forEach((muatId) => {
+                        const group = groupedDO[muatId];
+                        const finalPayload = Object.assign({ meta: group.meta }, group.payloadDO, {
+                            rekap: generateRekapPayload(group.allItems),
+                            titipan: titipanDataObj,
+                            total_muat_keseluruhan: group.total_muat_all
+                        });
+
+                        savedPromises.push(idbSet('ceklist_do', muatId, finalPayload));
+                        printPayloads.push({ nodePath: 'ceklist_do', muatId: muatId, payload: finalPayload });
+                    });
+
+                    Object.keys(groupedFDN).forEach((muatId) => {
+                        const group = groupedFDN[muatId];
+                        const finalPayload = Object.assign({ meta: group.meta }, group.payloadFDN, {
+                            rekap: generateRekapPayload(group.allItems),
+                            titipan: titipanDataObj,
+                            total_muat_keseluruhan: group.total_muat_all
+                        });
+
+                        savedPromises.push(idbSet('ceklist_fdn', muatId, finalPayload));
+                        printPayloads.push({ nodePath: 'ceklist_fdn', muatId: muatId, payload: finalPayload });
+                    });
+                }
+
+                Promise.all(savedPromises).then(() => {
+                    printPayloads.forEach(item => {
+                        if (typeof window.cetakUlangArsip === 'function') {
+                            window.cetakUlangArsip(item.nodePath, item.muatId);
+                        }
+                    });
+
+                    cacheCeklistDO = {};
+                    cacheCeklistFDN = {};
+                    dataTitipanList = [];
+
+                    const containerTitipan = document.getElementById('container-list-titipan');
+                    if (containerTitipan) containerTitipan.innerHTML = `<div class="text-slate-400 text-xs">Belum ada item titipan ditambahkan...</div>`;
+
+                    const containerDO = document.getElementById('container-list-fdn-ceklist');
+                    if (containerDO) containerDO.innerHTML = `<div class="text-slate-400 italic text-[10px]">Belum ada data DO atau FDN diimport...</div>`;
+
+                    const tbody = document.getElementById('tabel-item-ceklist-body');
+                    if (tbody) tbody.innerHTML = `<tr><td colspan="4" class="p-3 text-center text-slate-400 italic text-xs">Belum ada data barang...</td></tr>`;
+
+                    const infoTotalEl = document.getElementById('info-total-muat-keseluruhan');
+                    if (infoTotalEl) infoTotalEl.innerText = `TOTAL MUAT KESELURUHAN: 0 KRT [0 Item]`;
+
+                    if (typeof updateRekapKelompok === 'function') updateRekapKelompok([], 0);
+                    if (typeof invalidateArsipCache === 'function') invalidateArsipCache();
+                }).catch((err) => {
+                    console.error("Gagal menyimpan data ke IndexedDB:", err);
+                    miuiAlert("Gagal menyimpan arsip ke IndexedDB lokal!");
+                });
+            };
+
+            const modalConfirm = document.getElementById('miui-global-alert');
+            const msgEl = document.getElementById('miui-alert-message');
+            const containerOk = document.getElementById('miui-container-ok');
+            const containerConfirm = document.getElementById('miui-container-confirm');
+            const btnYa = document.getElementById('miui-btn-ya');
+            const btnTidak = document.getElementById('miui-btn-tidak');
+
+            if (modalConfirm && msgEl && containerConfirm) {
+                let textMsg = "Apakah Anda yakin ingin memproses cetak dan menyimpan arsip data (WHNB-1 / WH1-BLOK1) ke IndexedDB lokal?";
+                let mergeCheckboxHtml = '';
+                if (canMerge) {
+                    mergeCheckboxHtml = `
+                        <div class="mt-3 p-2 bg-amber-50 border border-amber-200 rounded text-left text-xs font-semibold text-amber-900 flex items-center gap-2">
+                            <input type="checkbox" id="chk-gabung-fdn-do" class="rounded cursor-pointer" style="width:24px; height:24px; cursor:pointer;">
+                            <label for="chk-gabung-fdn-do" class="cursor-pointer select-none">Gabungkan dokumen dengan alamat/tujuan berbeda ke satu lembar?</label>
+                        </div>
+                    `;
+                }
+
+                msgEl.innerHTML = textMsg + mergeCheckboxHtml;
+                if (containerOk) containerOk.classList.add('hidden');
+                containerConfirm.classList.remove('hidden');
+                modalConfirm.classList.remove('hidden');
+
+                const newBtnYa = btnYa.cloneNode(true);
+                const newBtnTidak = btnTidak.cloneNode(true);
+                btnYa.parentNode.replaceChild(newBtnYa, btnYa);
+                btnTidak.parentNode.replaceChild(newBtnTidak, btnTidak);
+
+                newBtnYa.addEventListener('click', function() {
+                    const chkEl = document.getElementById('chk-gabung-fdn-do');
+                    const isMergedChecked = chkEl ? chkEl.checked : false;
+                    modalConfirm.classList.add('hidden');
+                    eksekusiSimpan(isMergedChecked);
+                });
+
+                newBtnTidak.addEventListener('click', function() {
+                    modalConfirm.classList.add('hidden');
+                });
+            } else {
+                let isMerged = false;
+                if (canMerge) {
+                    isMerged = confirm("Terdeteksi dokumen dengan alamat/tujuan berbeda. Klik 'OK' jika ingin MENGGABUNGKAN ke satu lembar. Klik 'Batal' untuk mencetak terpisah.");
+                }
+                eksekusiSimpan(isMerged);
+            }
+        };
+
+        // Jalankan otomatis saat halaman dimuat
+        window.addEventListener('DOMContentLoaded', function() {
+            if (typeof window.initCeklistMuat === 'function') {
+                window.initCeklistMuat();
+            }
+        });
+    </script>
+</body>
+</html>
