@@ -98,7 +98,7 @@
                         </div>
                         <div class="grid grid-cols-3 gap-2">
                             <button type="button" id="btn-toggle-bosnet" onclick="togglePanelBosnet()" class="bg-orange-600 hover:bg-orange-700 text-white py-1.5 px-2 rounded-lg font-black text-[10px] uppercase transition shadow flex items-center justify-center">
-                                <i class="fa-solid fa-file-lines mr-1"></i> DO Bosnet
+                                <i class="fa-solid fa-file-lines mr-1"></i> Paste DO Bosnet
                             </button>
                             <button type="button" onclick="importFDN()" class="bg-amber-600 hover:bg-amber-700 text-white py-1.5 px-2 rounded-lg font-black text-[10px] uppercase transition shadow flex items-center justify-center">
                                 <i class="fa-solid fa-cloud-arrow-down mr-1"></i> Import FDN
@@ -113,10 +113,10 @@
                     <div id="panel-paste-bosnet" class="hidden border border-orange-300 rounded-lg p-2 bg-slate-50 space-y-1.5">
                         <div class="flex items-center justify-between gap-2">
                             <label class="text-[9px] font-black text-slate-500 uppercase tracking-wider block">
-                                Pastekan Data Bosnet (WHNB-1 / WH1-BLOK1):
+                                Pastekan Data DO Bosnet (WHNB-1 / WH1-BLOK1):
                             </label>
                             <button type="button" onclick="togglePanelBosnet(false)" class="text-[9px] font-bold text-slate-500 hover:text-slate-800 uppercase">
-                                Sembunyikan
+                                Sembunyikan Panel Paste <i class="fa-solid fa-chevron-up text-[10px]"></i>
                             </button>
                         </div>
 
@@ -265,8 +265,8 @@
         const GUDANG_TARGET_LIST = ['WHNB-1', 'WH1-BLOK1'];
         const GUDANG_DEFAULT_TARGET = 'WHNB-1';
 
-        const COMPACT_ROW_THRESHOLD = 18; // Jika <= 18 baris: pangkas kosong & sisakan 3 baris kosong saja
-        const COMPACT_EMPTY_ROWS = 3;
+        const COMPACT_ROW_THRESHOLD = 20; // <= 20 baris: mode setengah lembar (compact)
+        const COMPACT_EMPTY_ROWS = 0;     // Jika pas 20 item, tidak perlu tambah baris kosong supaya footer tidak meluber
 
         function isGudangDiizinkan(kodeGudang) {
             const clean = String(kodeGudang || '').trim().toUpperCase();
@@ -1129,7 +1129,7 @@
         };
 
         // ==========================================
-        // CETAK ULANG ARSIP (WH-1 | TANPA MAPPING | SISA 3 BARIS KOSONG JIKA SEDIKIT)
+        // CETAK ULANG ARSIP (WH-1 | <= 20 BARIS SETENGAH LEMBAR, > 20 BARIS FULL)
         // ==========================================
         window.cetakUlangArsip = async function(kategori, muatId) {
             if (!kategori || !muatId) {
@@ -1142,7 +1142,7 @@
                 const dataArsip = await idbGet(nodePath, muatId);
 
                 if (!dataArsip) {
-                    miuiAlert("Data arsip tidak ditemukan di IndexedDB lokal.");
+                    miuiAlert("Data arsip tidak ditemukan di database.");
                     return;
                 }
 
@@ -1367,9 +1367,8 @@
                 const nowFormatted = new Date().toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'medium' });
                 const logoUrl = "https://raw.githubusercontent.com/komputerwh2-svg/warelogos.github.io/main/uth.png";
 
-                const compactThreshold = typeof COMPACT_ROW_THRESHOLD !== 'undefined' ? COMPACT_ROW_THRESHOLD : 18;
-                const compactEmptyCount = typeof COMPACT_EMPTY_ROWS !== 'undefined' ? COMPACT_EMPTY_ROWS : 3;
-
+                // <= 20 baris: mode setengah lembar (compact), > 20 baris: 1 lembar full
+                const compactThreshold = 20;
                 const isCompactMode = combinedRows.length <= compactThreshold;
                 const ITEMS_PER_PAGE = isCompactMode ? combinedRows.length : 45;
 
@@ -1469,8 +1468,9 @@
                         `;
                     });
 
+                    // Baris kosong dinamis: maks 3 baris kosong & total tidak melebihi 20 baris pada mode compact
                     const emptyRowsCount = isCompactMode
-                        ? compactEmptyCount
+                        ? Math.max(0, Math.min(3, compactThreshold - chunkItems.length))
                         : Math.max(0, ITEMS_PER_PAGE - chunkItems.length);
 
                     for (let i = 0; i < emptyRowsCount; i++) {
@@ -1510,6 +1510,7 @@
 
                     let infoTotalTeks = `${totalChecklistRincianTeks} KRT / Total Muat : ${totalSemuaItem} KRT`;
                     const boxFontSize = partsHal.length >= 3 ? '9.5pt' : (partsHal.length === 2 ? '11pt' : '12pt');
+                    const ttdMarginBottom = isCompactMode ? '32px' : '50px';
 
                     const rekapHtml = `
                         <div style="border-top: 2px solid #000; font-family: 'Trebuchet MS', Arial, sans-serif; font-size: 10pt; margin-top: 2px;">
@@ -1534,12 +1535,12 @@
                                     <td style="border-right: 1px solid #000; padding: 4px 5px; font-style: italic; font-size: 7pt; vertical-align: top; width: 160px; line-height: 1.2;">
                                         Barang yang telah dimuat di armada dan diperiksa bersama, setelah meninggalkan gudang sepenuhnya menjadi tanggung jawab driver.
                                     </td>
-                                    <td style="border-right: 1px solid #000; padding: 4px 4px 10px 4px; text-align: center; vertical-align: top;">
-                                        <div style="font-weight: bold; margin-bottom: 50px;">TTD Checker</div>
+                                    <td style="border-right: 1px solid #000; padding: 4px 4px 8px 4px; text-align: center; vertical-align: top;">
+                                        <div style="font-weight: bold; margin-bottom: ${ttdMarginBottom};">TTD Checker</div>
                                         <span style="border-top: 1px solid #000; display: inline-block; width: 110px;"></span>
                                     </td>
-                                    <td style="padding: 4px 4px 10px 4px; text-align: center; vertical-align: top;">
-                                        <div style="font-weight: bold; margin-bottom: 50px;">TTD Driver</div>
+                                    <td style="padding: 4px 4px 8px 4px; text-align: center; vertical-align: top;">
+                                        <div style="font-weight: bold; margin-bottom: ${ttdMarginBottom};">TTD Driver</div>
                                         <span style="border-top: 1px solid #000; display: inline-block; width: 110px;"></span>
                                     </td>
                                 </tr>
@@ -1696,6 +1697,13 @@
                             .page-compact {
                                 justify-content: flex-start;
                                 height: auto;
+                                max-height: 158mm;
+                                padding: 4px 8px;
+                            }
+                            .page-compact table tbody tr td {
+                                padding: 0.5px 2px !important;
+                                font-size: 9pt !important;
+                                line-height: 1.15 !important;
                             }
                             .page-compact .footer-block {
                                 margin-top: 2px;
