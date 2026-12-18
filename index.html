@@ -1392,7 +1392,7 @@
                 function buildEmptyRowHtml() {
                     return `
                         <tr style="border-bottom: 1px solid #cbd5e1; font-size: 10pt;">
-                            <td style="border-right: 1px solid #000; padding: 1px 2px; text-align: center;"> </td>
+                            <td style="border-right: 1px solid #000; padding: 1px 2px; text-align: center;">&nbsp;</td>
                             <td style="border-right: 1px solid #000; padding: 1px 2px;"></td>
                             <td style="border-right: 1px solid #000; padding: 1px 2px;"></td>
                             <td style="border-right: 1px solid #000; padding: 1px 2px;"></td>
@@ -1510,7 +1510,11 @@
 
                     let infoTotalTeks = `${totalChecklistRincianTeks} KRT / Total Muat : ${totalSemuaItem} KRT`;
                     const boxFontSize = partsHal.length >= 3 ? '9.5pt' : (partsHal.length === 2 ? '11pt' : '12pt');
-                    const ttdMarginBottom = isCompactMode ? '32px' : '50px';
+                    const ttdMarginBottom = isCompactMode ? '36px' : '50px';
+                    const ttdPaddingBottom = isCompactMode ? '6px' : '10px';
+                    const disclaimerStyle = isCompactMode
+                        ? 'font-size: 6.5pt; line-height: 1.12; padding: 3px 5px;'
+                        : 'font-size: 7pt; line-height: 1.2; padding: 4px 5px;';
 
                     const rekapHtml = `
                         <div style="border-top: 2px solid #000; font-family: 'Trebuchet MS', Arial, sans-serif; font-size: 10pt; margin-top: 2px;">
@@ -1532,15 +1536,15 @@
                                             Total Checklist : ${infoTotalTeks}
                                         </div>
                                     </td>
-                                    <td style="border-right: 1px solid #000; padding: 4px 5px; font-style: italic; font-size: 7pt; vertical-align: top; width: 160px; line-height: 1.2;">
+                                    <td style="border-right: 1px solid #000; font-style: italic; vertical-align: top; width: 160px; ${disclaimerStyle}">
                                         Barang yang telah dimuat di armada dan diperiksa bersama, setelah meninggalkan gudang sepenuhnya menjadi tanggung jawab driver.
                                     </td>
-                                    <td style="border-right: 1px solid #000; padding: 4px 4px 8px 4px; text-align: center; vertical-align: top;">
-                                        <div style="font-weight: bold; margin-bottom: ${ttdMarginBottom};">TTD Checker</div>
+                                    <td style="border-right: 1px solid #000; padding: 4px 4px ${ttdPaddingBottom} 4px; text-align: center; vertical-align: middle;">
+                                        <div style="font-weight: bold; margin-bottom: ${ttdMarginBottom}; line-height: 1.2;">TTD Checker</div>
                                         <span style="border-top: 1px solid #000; display: inline-block; width: 110px;"></span>
                                     </td>
-                                    <td style="padding: 4px 4px 8px 4px; text-align: center; vertical-align: top;">
-                                        <div style="font-weight: bold; margin-bottom: ${ttdMarginBottom};">TTD Driver</div>
+                                    <td style="padding: 4px 4px ${ttdPaddingBottom} 4px; text-align: center; vertical-align: middle;">
+                                        <div style="font-weight: bold; margin-bottom: ${ttdMarginBottom}; line-height: 1.2;">TTD Driver</div>
                                         <span style="border-top: 1px solid #000; display: inline-block; width: 110px;"></span>
                                     </td>
                                 </tr>
@@ -1563,7 +1567,7 @@
                                     <tr>
                                         <td style="border-right: 1px solid #000; border-bottom: 1px solid #000; padding: 3px 6px; width: 50%;">
                                             <div style="display: flex;">
-                                                <span style="width: 110px; display: inline-block; font-family: Century Gothic;">Ekspedisi & Nopol</span>
+                                                <span style="width: 110px; display: inline-block; font-family: Century Gothic;">Ekspedisi &amp; Nopol</span>
                                                 <span>: </span>
                                             </div>
                                         </td>
@@ -1608,14 +1612,14 @@
                                     </tr>
                                     <tr>
                                         <td style="border-right: 1px solid #000; padding: 3px 6px; vertical-align: top;">
-                                            <div style="margin-bottom: 2px; font-family: Century Gothic;">Nomor DO/DN & Kota Tujuan :</div>
+                                            <div style="margin-bottom: 2px; font-family: Century Gothic;">Nomor DO/DN &amp; Kota Tujuan :</div>
                                             <div style="font-weight: bold; font-size: 11pt; font-family: Trebuchet MS; padding-top: 2px;">${formattedNoDoc}</div>
                                         </td>
-                                        <td style="padding: 0px; vertical-align: top;">
+                                        <td style="padding: 0px; vertical-align: middle;">
                                             <table style="width: 100%; border-collapse: collapse;">
                                                 <tr>
                                                     <td style="border-right: 1px solid #000; border-bottom: 1px solid #000; padding: 3px 6px; width: 50%; border-top: none; border-left: none; font-family: Century Gothic;">
-                                                        Driver Check :   Ya    Tidak
+                                                        Driver Check : &nbsp; Ya &nbsp;&nbsp; Tidak
                                                     </td>
                                                     <td style="border-bottom: 1px solid #000; padding: 3px 6px; width: 50%; border-top: none; border-left: none; border-right: none;">
                                                         <div style="display: flex;">
@@ -1625,7 +1629,7 @@
                                                     </td>
                                                 </tr>
                                                 <tr>
-                                                    <td colspan="2" style="padding: 4px 6px; border: none; font-weight: bold; font-size: 11pt;">
+                                                    <td colspan="2" style="padding: 5px 6px; border: none; font-weight: bold; font-size: 11pt; vertical-align: middle; line-height: 1.25;">
                                                         ${customerOrTujuan}
                                                     </td>
                                                 </tr>
@@ -1634,16 +1638,16 @@
                                     </tr>
                                 </table>
 
-                                <table style="border: 1px solid #000;">
+                                <table class="tabel-item-muat" style="border: 1px solid #000;">
                                     <thead>
                                         <tr style="background-color: #e6e6e6; text-align: center; font-size: 13pt; font-family: 'Trebuchet MS'; font-weight: normal;">
                                             <th style="border: 1px solid #000; padding: 2px; width: 28px;">No</th>
                                             <th style="border: 1px solid #000; padding: 2px; width: 145px;">Kode Rasa</th>
                                             <th style="border: 1px solid #000; padding: 2px; width: 24px;">v</th>
-                                            <th style="border: 1px solid #000; padding: 2px; width: 45px;">QTY</th>
-                                            <th style="border: 1px solid #000; padding: 2px; width: 95px;">Gudang</th>
+                                            <th style="border: 1px solid #000; padding: 2px; width: 40px;">QTY</th>
+                                            <th style="border: 1px solid #000; padding: 2px; width: 110px;">Gudang</th>
                                             <th style="border: 1px solid #000; padding: 2px;">Checklist</th>
-                                            <th style="border: 1px solid #000; padding: 2px; width: 60px;">Total</th>
+                                            <th style="border: 1px solid #000; padding: 2px; width: 55px;">Total</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -1695,15 +1699,14 @@
                                 height: 321mm;
                             }
                             .page-compact {
-                                justify-content: flex-start;
-                                height: auto;
-                                max-height: 158mm;
+                                justify-content: space-between;
+                                height: 158mm;
                                 padding: 4px 8px;
                             }
-                            .page-compact table tbody tr td {
+                            .page-compact .tabel-item-muat tbody tr td {
                                 padding: 0.5px 2px !important;
                                 font-size: 9pt !important;
-                                line-height: 1.15 !important;
+                                line-height: 1.12 !important;
                             }
                             .page-compact .footer-block {
                                 margin-top: 2px;
