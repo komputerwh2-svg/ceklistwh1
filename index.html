@@ -96,7 +96,10 @@
                                 Pilih Data Ceklist Muat (Gudang Aktif: WHNB-1 / WH1-BLOK1):
                             </label>
                         </div>
-                        <div class="grid grid-cols-2 gap-2">
+                        <div class="grid grid-cols-3 gap-2">
+                            <button type="button" id="btn-toggle-bosnet" onclick="togglePanelBosnet()" class="bg-orange-600 hover:bg-orange-700 text-white py-1.5 px-2 rounded-lg font-black text-[10px] uppercase transition shadow flex items-center justify-center">
+                                <i class="fa-solid fa-file-lines mr-1"></i> DO Bosnet
+                            </button>
                             <button type="button" onclick="importFDN()" class="bg-amber-600 hover:bg-amber-700 text-white py-1.5 px-2 rounded-lg font-black text-[10px] uppercase transition shadow flex items-center justify-center">
                                 <i class="fa-solid fa-cloud-arrow-down mr-1"></i> Import FDN
                             </button>
@@ -107,10 +110,15 @@
                     </div>
 
                     <!-- Panel Paste Data Bosnet & Tombol Aksi -->
-                    <div class="border border-orange-300 rounded-lg p-2 bg-slate-50 space-y-1.5">
-                        <label class="text-[9px] font-black text-slate-500 uppercase tracking-wider block">
-                            Pastekan Data Bosnet (WHNB-1 / WH1-BLOK1):
-                        </label>
+                    <div id="panel-paste-bosnet" class="hidden border border-orange-300 rounded-lg p-2 bg-slate-50 space-y-1.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <label class="text-[9px] font-black text-slate-500 uppercase tracking-wider block">
+                                Pastekan Data Bosnet (WHNB-1 / WH1-BLOK1):
+                            </label>
+                            <button type="button" onclick="togglePanelBosnet(false)" class="text-[9px] font-bold text-slate-500 hover:text-slate-800 uppercase">
+                                Sembunyikan
+                            </button>
+                        </div>
 
                         <div class="flex gap-2 items-center">
                             <textarea id="ta-bosnet-meta"
@@ -402,15 +410,37 @@
             if (el) el.classList.add('hidden');
         };
 
+        window.togglePanelBosnet = function(forceState) {
+            const panel = document.getElementById('panel-paste-bosnet');
+            const btn = document.getElementById('btn-toggle-bosnet');
+            if (!panel) return;
+
+            const shouldShow = typeof forceState === 'boolean'
+                ? forceState
+                : panel.classList.contains('hidden');
+
+            panel.classList.toggle('hidden', !shouldShow);
+
+            if (btn) {
+                btn.classList.toggle('ring-2', shouldShow);
+                btn.classList.toggle('ring-orange-300', shouldShow);
+            }
+
+            if (shouldShow) {
+                setTimeout(() => {
+                    const metaEl = document.getElementById('ta-bosnet-meta');
+                    if (metaEl) metaEl.focus();
+                }, 50);
+            }
+        };
+
         // =========================================================
         // MODUL CEKLIST MUAT (WH-1)
         // =========================================================
         let waktuIntervalId = null;
 
         window.initCeklistMuat = function() {
-            openLocalDB().then(() => {
-                console.log("Modul Ceklist Muat (WH-1) + IndexedDB Siap.");
-            }).catch(err => console.error("Gagal membuka IndexedDB:", err));
+            console.log("Modul Ceklist Muat (WH-1) dan firebase siap.");
             updateWaktuCeklist();
             if (!waktuIntervalId) {
                 waktuIntervalId = setInterval(updateWaktuCeklist, 1000);
