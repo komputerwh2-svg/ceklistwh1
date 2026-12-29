@@ -1456,9 +1456,9 @@
                         rowsHtml += `
                             <tr style="border-bottom: 1px solid #94a3b8; font-size: 10pt;">
                                 <td style="border-right: 1px solid #000; padding: 3.5px 2px; line-height: 1.3; text-align: center; width: 30px;">${validItemCounter}</td>
-                                <td style="border-right: 1px solid #000; padding: 3.5px 6px; font-size: 10pt; line-height: 1.3; font-weight: bold; font-family: Trebuchet MS;">${row.kodebarang}</td>
+                                <td style="border-right: 1px solid #000; padding: 3.5px 6px; font-size: 12pt; line-height: 1.3; font-weight: bold; font-family: Trebuchet MS;">${row.kodebarang}</td>
                                 <td style="border-right: 1px solid #000; padding: 3.5px 2px; line-height: 1.3; text-align: center; width: 26px;"></td>
-                                <td style="border-right: 1px solid #000; padding: 3.5px 10px; line-height: 1.3; text-align: center; width: 50px; font-size: 10pt; font-weight: bold; font-family: Trebuchet MS;">${qtyTampil}</td>
+                                <td style="border-right: 1px solid #000; padding: 3.5px 10px; line-height: 1.3; text-align: center; width: 50px; font-size: 12pt; font-weight: bold; font-family: Trebuchet MS;">${qtyTampil}</td>
                                 <td style="border-right: 1px solid #000; padding: 3.5px 5px; line-height: 1.3; text-align: center; width: 95px; font-size: 9.5pt;">
                                     <span style="font-weight: bold; font-family: Trebuchet MS;">${gudangTeks}</span> ${sourceTag}
                                 </td>
@@ -1703,7 +1703,7 @@
                             }
                             .page-full .tabel-item-muat tbody tr td {
                                 padding: 2px 4px !important;
-                                font-size: 9.5pt !important;
+                                font-size: 10.5pt !important;
                                 line-height: 1.2 !important;
                             }
                             .page-compact {
@@ -1715,7 +1715,7 @@
                             }
                             .page-compact .tabel-item-muat tbody tr td {
                                 padding: 2px 5px !important;
-                                font-size: 9.5pt !important;
+                                font-size: 10.5pt !important;
                                 line-height: 1.22 !important;
                             }
                             .footer-block {
@@ -2486,17 +2486,14 @@
                 const timestampNow = new Date().toISOString();
                 let savedPromises = [];
 
-                async function getUniqueMuatId(baseMuatId, storeName) {
-                    let candidateId = baseMuatId;
-                    let counter = 2;
-                    while (true) {
-                        const existing = await idbGet(storeName, candidateId);
-                        if (!existing) {
-                            return candidateId;
-                        }
-                        candidateId = `${baseMuatId}_${counter}`;
-                        counter++;
-                    }
+                function normalizeNoBuktiCore(rawNo) {
+                    const digits = String(rawNo || '').replace(/\D/g, '');
+                    if (digits.length >= 5) return digits.slice(-5);
+                    return String(rawNo || '').replace(/^(DO-|DN-|FDN-)/i, '').trim().toUpperCase();
+                }
+
+                function normalizeAddrKey(rawAddr) {
+                    return normalizeCustomerName(rawAddr).replace(/_+/g, '_').trim();
                 }
 
                 // 1. Olah Data DO (hanya WHNB-1 & WH1-BLOK1)
@@ -2507,10 +2504,8 @@
                     if (parts.length >= 4) {
                         const tglPart = `${parts[0]}_${parts[1]}_${parts[2]}`;
                         const rawCust = item.meta.namacustomer;
-                        const custNormalized = normalizeCustomerName(rawCust);
-                        const baseMuatId = `${tglPart}_${custNormalized}`.toUpperCase();
-
-                        const muatId = await getUniqueMuatId(baseMuatId, 'ceklist_do');
+                        const custNormalized = normalizeAddrKey(rawCust);
+                        const muatId = `${tglPart}_${custNormalized}`.toUpperCase();
 
                         if (!groupedDO[muatId]) {
                             groupedDO[muatId] = {
@@ -2580,10 +2575,8 @@
                     let tglPart = rawTgl.replace(/\//g, '_') || '16_12_2026';
 
                     const rawCust = meta.namacustomer || key;
-                    const custNormalized = normalizeCustomerName(rawCust);
-                    const baseMuatId = `${tglPart}_${custNormalized}`.toUpperCase();
-
-                    const muatId = await getUniqueMuatId(baseMuatId, 'ceklist_fdn');
+                    const custNormalized = normalizeAddrKey(rawCust);
+                    const muatId = `${tglPart}_${custNormalized}`.toUpperCase();
 
                     if (!groupedFDN[muatId]) {
                         groupedFDN[muatId] = {
@@ -2644,152 +2637,347 @@
                     });
                 }
 
-                let printPayloads = [];
+                // 4. Cek arsip yang sudah ada:
+                //    - Nomor sama + Alamat sama -> alert update/timpa (batal jika ditolak)
+                //    - Nomor beda + Alamat sama -> tawarkan merge/gabung dalam satu muatan
+                const [existingDOEntries, existingFDNEntries] = await Promise.all([
+                    idbGetAllEntries('ceklist_do'),
+                    idbGetAllEntries('ceklist_fdn')
+                ]);
 
-                if (isMerged && listTujuanUnik.size > 1) {
-                    let mainNodePath = '';
-                    let mainKey = '';
-                    let mainGroup = null;
+                const existingRecords = [
+                    ...existingDOEntries.map(e => ({ storeName: 'ceklist_do', id: e.id, data: e.data || {} })),
+                    ...existingFDNEntries.map(e => ({ storeName: 'ceklist_fdn', id: e.id, data: e.data || {} }))
+                ];
 
-                    if (hasDO && Object.keys(groupedDO).length > 0) {
-                        mainNodePath = 'ceklist_do';
-                        mainKey = Object.keys(groupedDO)[0];
-                        mainGroup = groupedDO[mainKey];
-                    } else if (Object.keys(groupedFDN).length > 0) {
-                        mainNodePath = 'ceklist_fdn';
-                        mainKey = Object.keys(groupedFDN)[0];
-                        mainGroup = groupedFDN[mainKey];
-                    }
+                const incomingDocs = [];
+                Object.keys(groupedDO).forEach((muatId) => {
+                    const grp = groupedDO[muatId];
+                    Object.keys(grp.payloadDO || {}).forEach((subKey) => {
+                        const p = grp.payloadDO[subKey];
+                        incomingDocs.push({
+                            storeName: 'ceklist_do',
+                            muatId,
+                            subKey,
+                            nobukti: p?.meta?.nobukti || subKey,
+                            noCore: normalizeNoBuktiCore(p?.meta?.nobukti || subKey),
+                            customer: grp.meta.namacustomer || muatId,
+                            addrKey: normalizeAddrKey(grp.meta.namacustomer || muatId),
+                            tgl: grp.meta.tgl || '-'
+                        });
+                    });
+                });
+                Object.keys(groupedFDN).forEach((muatId) => {
+                    const grp = groupedFDN[muatId];
+                    Object.keys(grp.payloadFDN || {}).forEach((subKey) => {
+                        const p = grp.payloadFDN[subKey];
+                        incomingDocs.push({
+                            storeName: 'ceklist_fdn',
+                            muatId,
+                            subKey,
+                            nobukti: p?.meta?.nobukti || subKey,
+                            noCore: normalizeNoBuktiCore(p?.meta?.nobukti || subKey),
+                            customer: grp.meta.namacustomer || muatId,
+                            addrKey: normalizeAddrKey(grp.meta.namacustomer || muatId),
+                            tgl: grp.meta.tgl || '-'
+                        });
+                    });
+                });
 
-                    if (!mainGroup) {
-                        miuiAlert("Tidak ada item gudang WHNB-1 / WH1-BLOK1 yang dapat disimpan.");
-                        return;
-                    }
+                const exactSameNoAndAddr = [];
+                const sameAddrDiffNo = [];
 
-                    const mainCustNorm = normalizeCustomerName(mainGroup.meta.namacustomer);
-                    const mergedFdnObj = {};
+                incomingDocs.forEach((inc) => {
+                    existingRecords.forEach((ex) => {
+                        const exAddr = normalizeAddrKey(ex.data?.meta?.namacustomer || ex.id);
+                        if (!exAddr || exAddr !== inc.addrKey) return;
 
-                    Object.keys(groupedDO).forEach((doMuatId) => {
-                        if (hasDO && doMuatId === mainKey) return;
-                        const doGroup = groupedDO[doMuatId];
-                        const doCustNorm = normalizeCustomerName(doGroup.meta.namacustomer);
+                        const docKeys = Object.keys(ex.data || {}).filter(k =>
+                            !['meta', 'titipan', 'total_muat_keseluruhan', 'rekap'].includes(k)
+                        );
+                        const exNoList = docKeys.map(k => ({
+                            key: k,
+                            nobukti: ex.data[k]?.meta?.nobukti || k,
+                            core: normalizeNoBuktiCore(ex.data[k]?.meta?.nobukti || k)
+                        }));
 
-                        if (doCustNorm && doCustNorm === mainCustNorm && mainNodePath === 'ceklist_do') {
-                            Object.keys(doGroup.payloadDO || {}).forEach((subNoBukti) => {
-                                mainGroup.payloadDO[subNoBukti] = doGroup.payloadDO[subNoBukti];
-                                mainGroup.total_muat_all += Number(doGroup.payloadDO[subNoBukti]?.meta?.total_muat || 0);
+                        const matchedSameNo = exNoList.find(n => n.core && inc.noCore && n.core === inc.noCore);
+                        if (matchedSameNo) {
+                            exactSameNoAndAddr.push({
+                                storeName: ex.storeName,
+                                existingMuatId: ex.id,
+                                existingSubKey: matchedSameNo.key,
+                                customer: inc.customer,
+                                nobukti: inc.nobukti,
+                                tgl: inc.tgl
                             });
+                        } else if (exNoList.length > 0) {
+                            sameAddrDiffNo.push({
+                                storeName: ex.storeName,
+                                existingMuatId: ex.id,
+                                existingNos: exNoList.map(n => n.nobukti).join(', '),
+                                customer: inc.customer,
+                                nobukti: inc.nobukti,
+                                tgl: inc.tgl
+                            });
+                        }
+                    });
+                });
+
+                const jalankanPenulisanArsip = async function(mergeIntoExistingSameAddr) {
+                    let printPayloads = [];
+
+                    // 1. Jika user memilih update/timpa data dengan nomor & alamat yang sama, bersihkan record lama yang ditimpa
+                    for (const dup of exactSameNoAndAddr) {
+                        const oldDoc = await idbGet(dup.storeName, dup.existingMuatId);
+                        if (oldDoc && typeof oldDoc === 'object') {
+                            const remaining = Object.keys(oldDoc).filter(k =>
+                                !['meta', 'titipan', 'total_muat_keseluruhan', 'rekap'].includes(k) &&
+                                k !== dup.existingSubKey
+                            );
+                            if (remaining.length === 0) {
+                                await idbDelete(dup.storeName, dup.existingMuatId);
+                            } else {
+                                const cleaned = { meta: oldDoc.meta, titipan: oldDoc.titipan || {} };
+                                let newTot = 0;
+                                remaining.forEach(rk => {
+                                    cleaned[rk] = oldDoc[rk];
+                                    newTot += Number(oldDoc[rk]?.meta?.total_muat || 0);
+                                });
+                                cleaned.total_muat_keseluruhan = newTot;
+                                await idbSet(dup.storeName, dup.existingMuatId, cleaned);
+                            }
+                        }
+                    }
+
+                    // 2. Jika user memilih merge ke arsip lama dengan alamat sama namun nomor berbeda
+                    if (mergeIntoExistingSameAddr && sameAddrDiffNo.length > 0) {
+                        for (const s of sameAddrDiffNo) {
+                            const oldDoc = await idbGet(s.storeName, s.existingMuatId);
+                            if (!oldDoc) continue;
+
+                            const sourceMap = s.storeName === 'ceklist_do' ? groupedDO : groupedFDN;
+                            const payloadProp = s.storeName === 'ceklist_do' ? 'payloadDO' : 'payloadFDN';
+
+                            const matchedSrcKey = Object.keys(sourceMap).find((srcKey) => {
+                                const subMap = sourceMap[srcKey]?.[payloadProp] || {};
+                                return Object.values(subMap).some(p =>
+                                    normalizeNoBuktiCore(p?.meta?.nobukti) === normalizeNoBuktiCore(s.nobukti)
+                                );
+                            });
+
+                            if (matchedSrcKey) {
+                                const srcGroup = sourceMap[matchedSrcKey];
+                                const srcPayload = srcGroup[payloadProp] || {};
+                                Object.keys(srcPayload).forEach((subK) => {
+                                    oldDoc[subK] = srcPayload[subK];
+                                });
+
+                                const allSubKeys = Object.keys(oldDoc).filter(k =>
+                                    !['meta', 'titipan', 'total_muat_keseluruhan', 'rekap'].includes(k)
+                                );
+                                let sumTot = 0;
+                                allSubKeys.forEach(ak => {
+                                    sumTot += Number(oldDoc[ak]?.meta?.total_muat || 0);
+                                });
+
+                                oldDoc.titipan = Object.assign({}, oldDoc.titipan || {}, titipanDataObj);
+                                oldDoc.total_muat_keseluruhan = sumTot;
+                                await idbSet(s.storeName, s.existingMuatId, oldDoc);
+
+                                if (!printPayloads.some(p => p.nodePath === s.storeName && p.muatId === s.existingMuatId)) {
+                                    printPayloads.push({ nodePath: s.storeName, muatId: s.existingMuatId, payload: oldDoc });
+                                }
+                                delete sourceMap[matchedSrcKey];
+                            }
+                        }
+                    }
+
+                    if (isMerged && listTujuanUnik.size > 1) {
+                        let mainNodePath = '';
+                        let mainKey = '';
+                        let mainGroup = null;
+
+                        if (hasDO && Object.keys(groupedDO).length > 0) {
+                            mainNodePath = 'ceklist_do';
+                            mainKey = Object.keys(groupedDO)[0];
+                            mainGroup = groupedDO[mainKey];
+                        } else if (Object.keys(groupedFDN).length > 0) {
+                            mainNodePath = 'ceklist_fdn';
+                            mainKey = Object.keys(groupedFDN)[0];
+                            mainGroup = groupedFDN[mainKey];
+                        }
+
+                        if (!mainGroup) {
+                            miuiAlert("Tidak ada item gudang WHNB-1 / WH1-BLOK1 yang dapat disimpan.");
                             return;
                         }
 
-                        const tujuanNama = String(doGroup.meta.namacustomer || doMuatId).toUpperCase().replace(/STOCK POINT/g, 'SP');
+                        const mainCustNorm = normalizeAddrKey(mainGroup.meta.namacustomer);
+                        const mergedFdnObj = {};
 
-                        Object.keys(doGroup.payloadDO).forEach((subNoBukti) => {
-                            const subObj = doGroup.payloadDO[subNoBukti];
-                            Object.keys(subObj.data || {}).forEach((kb) => {
-                                const itm = subObj.data[kb];
-                                const gdgValid = normalisasiGudangTarget(itm.kodegudang, GUDANG_DEFAULT_TARGET);
-                                const keyUnique = `DO_${subNoBukti}_${kb}`;
-                                const qtyVal = Number(itm.qty_b || 0);
+                        Object.keys(groupedDO).forEach((doMuatId) => {
+                            if (hasDO && doMuatId === mainKey) return;
+                            const doGroup = groupedDO[doMuatId];
+                            const doCustNorm = normalizeAddrKey(doGroup.meta.namacustomer);
 
-                                mergedFdnObj[keyUnique] = { kodebarang: kb, qty: qtyVal, nobukti: subNoBukti, tujuan: tujuanNama, kodegudang: gdgValid };
-                                mainGroup.total_muat_all += qtyVal;
+                            if (doCustNorm && doCustNorm === mainCustNorm && mainNodePath === 'ceklist_do') {
+                                Object.keys(doGroup.payloadDO || {}).forEach((subNoBukti) => {
+                                    mainGroup.payloadDO[subNoBukti] = doGroup.payloadDO[subNoBukti];
+                                    mainGroup.total_muat_all += Number(doGroup.payloadDO[subNoBukti]?.meta?.total_muat || 0);
+                                });
+                                return;
+                            }
+
+                            const tujuanNama = String(doGroup.meta.namacustomer || doMuatId).toUpperCase().replace(/STOCK POINT/g, 'SP');
+
+                            Object.keys(doGroup.payloadDO).forEach((subNoBukti) => {
+                                const subObj = doGroup.payloadDO[subNoBukti];
+                                Object.keys(subObj.data || {}).forEach((kb) => {
+                                    const itm = subObj.data[kb];
+                                    const gdgValid = normalisasiGudangTarget(itm.kodegudang, GUDANG_DEFAULT_TARGET);
+                                    const keyUnique = `DO_${subNoBukti}_${kb}`;
+                                    const qtyVal = Number(itm.qty_b || 0);
+
+                                    mergedFdnObj[keyUnique] = { kodebarang: kb, qty: qtyVal, nobukti: subNoBukti, tujuan: tujuanNama, kodegudang: gdgValid };
+                                    mainGroup.total_muat_all += qtyVal;
+                                });
                             });
                         });
-                    });
 
-                    Object.keys(groupedFDN).forEach((fdnMuatId) => {
-                        if (!hasDO && fdnMuatId === mainKey) return;
-                        const fdnGroup = groupedFDN[fdnMuatId];
-                        const fdnCustNorm = normalizeCustomerName(fdnGroup.meta.namacustomer);
+                        Object.keys(groupedFDN).forEach((fdnMuatId) => {
+                            if (!hasDO && fdnMuatId === mainKey) return;
+                            const fdnGroup = groupedFDN[fdnMuatId];
+                            const fdnCustNorm = normalizeAddrKey(fdnGroup.meta.namacustomer);
 
-                        if (fdnCustNorm && fdnCustNorm === mainCustNorm && mainNodePath === 'ceklist_fdn') {
-                            Object.keys(fdnGroup.payloadFDN || {}).forEach((subNoBukti) => {
-                                mainGroup.payloadFDN[subNoBukti] = fdnGroup.payloadFDN[subNoBukti];
-                                mainGroup.total_muat_all += Number(fdnGroup.payloadFDN[subNoBukti]?.meta?.total_muat || 0);
+                            if (fdnCustNorm && fdnCustNorm === mainCustNorm && mainNodePath === 'ceklist_fdn') {
+                                Object.keys(fdnGroup.payloadFDN || {}).forEach((subNoBukti) => {
+                                    mainGroup.payloadFDN[subNoBukti] = fdnGroup.payloadFDN[subNoBukti];
+                                    mainGroup.total_muat_all += Number(fdnGroup.payloadFDN[subNoBukti]?.meta?.total_muat || 0);
+                                });
+                                return;
+                            }
+
+                            const tujuanNama = String(fdnGroup.meta.namacustomer || fdnMuatId).toUpperCase().replace(/STOCK POINT/g, 'SP');
+
+                            Object.keys(fdnGroup.payloadFDN).forEach((subNoBukti) => {
+                                const fdnSubObj = fdnGroup.payloadFDN[subNoBukti];
+                                Object.keys(fdnSubObj.data || {}).forEach((kb) => {
+                                    const itm = fdnSubObj.data[kb];
+                                    const gdgValid = normalisasiGudangTarget(itm.kodegudang, GUDANG_DEFAULT_TARGET);
+                                    const keyUnique = `FDN_${subNoBukti}_${kb}`;
+                                    const qtyVal = Number(itm.qty_b || itm.qty_utama || 0);
+
+                                    mergedFdnObj[keyUnique] = { kodebarang: kb, qty: qtyVal, nobukti: subNoBukti, tujuan: tujuanNama, kodegudang: gdgValid };
+                                    mainGroup.total_muat_all += qtyVal;
+                                });
                             });
-                            return;
+                        });
+
+                        if (Object.keys(mergedFdnObj).length > 0) {
+                            titipanDataObj['FDN_GABUNGAN'] = mergedFdnObj;
                         }
 
-                        const tujuanNama = String(fdnGroup.meta.namacustomer || fdnMuatId).toUpperCase().replace(/STOCK POINT/g, 'SP');
+                        const finalPayload = Object.assign({ meta: mainGroup.meta }, (mainNodePath === 'ceklist_do' ? mainGroup.payloadDO : mainGroup.payloadFDN), {
+                            titipan: titipanDataObj,
+                            total_muat_keseluruhan: mainGroup.total_muat_all
+                        });
 
-                        Object.keys(fdnGroup.payloadFDN).forEach((subNoBukti) => {
-                            const fdnSubObj = fdnGroup.payloadFDN[subNoBukti];
-                            Object.keys(fdnSubObj.data || {}).forEach((kb) => {
-                                const itm = fdnSubObj.data[kb];
-                                const gdgValid = normalisasiGudangTarget(itm.kodegudang, GUDANG_DEFAULT_TARGET);
-                                const keyUnique = `FDN_${subNoBukti}_${kb}`;
-                                const qtyVal = Number(itm.qty_b || itm.qty_utama || 0);
-
-                                mergedFdnObj[keyUnique] = { kodebarang: kb, qty: qtyVal, nobukti: subNoBukti, tujuan: tujuanNama, kodegudang: gdgValid };
-                                mainGroup.total_muat_all += qtyVal;
+                        savedPromises.push(idbSet(mainNodePath, mainKey, finalPayload));
+                        printPayloads.push({ nodePath: mainNodePath, muatId: mainKey, payload: finalPayload });
+                    } else {
+                        for (const muatId of Object.keys(groupedDO)) {
+                            const group = groupedDO[muatId];
+                            const finalPayload = Object.assign({ meta: group.meta }, group.payloadDO, {
+                                titipan: titipanDataObj,
+                                total_muat_keseluruhan: group.total_muat_all
                             });
+
+                            savedPromises.push(idbSet('ceklist_do', muatId, finalPayload));
+                            printPayloads.push({ nodePath: 'ceklist_do', muatId: muatId, payload: finalPayload });
+                        }
+
+                        for (const muatId of Object.keys(groupedFDN)) {
+                            const group = groupedFDN[muatId];
+                            const finalPayload = Object.assign({ meta: group.meta }, group.payloadFDN, {
+                                titipan: titipanDataObj,
+                                total_muat_keseluruhan: group.total_muat_all
+                            });
+
+                            savedPromises.push(idbSet('ceklist_fdn', muatId, finalPayload));
+                            printPayloads.push({ nodePath: 'ceklist_fdn', muatId: muatId, payload: finalPayload });
+                        }
+                    }
+
+                    Promise.all(savedPromises).then(() => {
+                        printPayloads.forEach(item => {
+                            if (typeof window.cetakUlangArsip === 'function') {
+                                window.cetakUlangArsip(item.nodePath, item.muatId);
+                            }
                         });
+
+                        cacheCeklistDO = {};
+                        cacheCeklistFDN = {};
+                        dataTitipanList = [];
+
+                        const containerTitipan = document.getElementById('container-list-titipan');
+                        if (containerTitipan) containerTitipan.innerHTML = `<div class="text-slate-400 text-xs">Belum ada item titipan ditambahkan...</div>`;
+
+                        const containerDO = document.getElementById('container-list-fdn-ceklist');
+                        if (containerDO) containerDO.innerHTML = `<div class="text-slate-400 italic text-[10px]">Belum ada data DO atau FDN diimport...</div>`;
+
+                        const tbody = document.getElementById('tabel-item-ceklist-body');
+                        if (tbody) tbody.innerHTML = `<tr><td colspan="4" class="p-3 text-center text-slate-400 italic text-xs">Belum ada data barang...</td></tr>`;
+
+                        const infoTotalEl = document.getElementById('info-total-muat-keseluruhan');
+                        if (infoTotalEl) infoTotalEl.innerText = `TOTAL MUAT KESELURUHAN: 0 KRT [0 Item]`;
+
+                        if (typeof invalidateArsipCache === 'function') invalidateArsipCache();
+                    }).catch((err) => {
+                        console.error("Gagal menyimpan database:", err);
+                        miuiAlert("Gagal menyimpan arsip ke database!");
                     });
+                };
 
-                    if (Object.keys(mergedFdnObj).length > 0) {
-                        titipanDataObj['FDN_GABUNGAN'] = mergedFdnObj;
-                    }
+                // Prioritas 1: Nomor FDN/DO sama dan alamat sama -> alert update/timpa atau batal
+                if (exactSameNoAndAddr.length > 0) {
+                    const ringkasanSama = exactSameNoAndAddr
+                        .map(d => `• ${d.customer} | No: ${d.nobukti} [${d.tgl}]`)
+                        .join('\n');
 
-                    const finalPayload = Object.assign({ meta: mainGroup.meta }, (mainNodePath === 'ceklist_do' ? mainGroup.payloadDO : mainGroup.payloadFDN), {
-                        titipan: titipanDataObj,
-                        total_muat_keseluruhan: mainGroup.total_muat_all
-                    });
-
-                    savedPromises.push(idbSet(mainNodePath, mainKey, finalPayload));
-                    printPayloads.push({ nodePath: mainNodePath, muatId: mainKey, payload: finalPayload });
-                } else {
-                    for (const muatId of Object.keys(groupedDO)) {
-                        const group = groupedDO[muatId];
-                        const finalPayload = Object.assign({ meta: group.meta }, group.payloadDO, {
-                            titipan: titipanDataObj,
-                            total_muat_keseluruhan: group.total_muat_all
-                        });
-
-                        savedPromises.push(idbSet('ceklist_do', muatId, finalPayload));
-                        printPayloads.push({ nodePath: 'ceklist_do', muatId: muatId, payload: finalPayload });
-                    }
-
-                    for (const muatId of Object.keys(groupedFDN)) {
-                        const group = groupedFDN[muatId];
-                        const finalPayload = Object.assign({ meta: group.meta }, group.payloadFDN, {
-                            titipan: titipanDataObj,
-                            total_muat_keseluruhan: group.total_muat_all
-                        });
-
-                        savedPromises.push(idbSet('ceklist_fdn', muatId, finalPayload));
-                        printPayloads.push({ nodePath: 'ceklist_fdn', muatId: muatId, payload: finalPayload });
-                    }
+                    miuiConfirm(
+                        `Nomor FDN/DO dan alamat tujuan berikut sudah ada di arsip:\n\n${ringkasanSama}\n\nApakah ingin mengupdate/menimpa data lama? (Klik Batal untuk membatalkan proses)`,
+                        function() {
+                            if (sameAddrDiffNo.length > 0) {
+                                const ringkasanBedaNo = sameAddrDiffNo
+                                    .map(s => `• ${s.customer} | No Baru: ${s.nobukti} (Arsip: ${s.existingNos})`)
+                                    .join('\n');
+                                miuiConfirm(
+                                    `Alamat sama dengan nomor FDN/DO berbeda terdeteksi:\n\n${ringkasanBedaNo}\n\nGabungkan ke dalam satu muatan arsip yang sama? (Klik Batal untuk menyimpan terpisah)`,
+                                    function() { jalankanPenulisanArsip(true); }
+                                );
+                            } else {
+                                jalankanPenulisanArsip(false);
+                            }
+                        }
+                    );
+                    return;
                 }
 
-                Promise.all(savedPromises).then(() => {
-                    printPayloads.forEach(item => {
-                        if (typeof window.cetakUlangArsip === 'function') {
-                            window.cetakUlangArsip(item.nodePath, item.muatId);
-                        }
-                    });
+                // Prioritas 2: Nomor FDN/DO beda tapi alamat sama -> tawarkan merge/gabung dalam satu muatan
+                if (sameAddrDiffNo.length > 0) {
+                    const ringkasanBedaNo = sameAddrDiffNo
+                        .map(s => `• ${s.customer} | No Baru: ${s.nobukti} (Arsip: ${s.existingNos})`)
+                        .join('\n');
 
-                    cacheCeklistDO = {};
-                    cacheCeklistFDN = {};
-                    dataTitipanList = [];
+                    miuiConfirm(
+                        `Alamat sama dengan nomor FDN/DO berbeda terdeteksi:\n\n${ringkasanBedaNo}\n\nApakah ingin menggabungkan ke dalam satu muatan? (Klik Batal untuk menyimpan terpisah)`,
+                        function() { jalankanPenulisanArsip(true); }
+                    );
+                    return;
+                }
 
-                    const containerTitipan = document.getElementById('container-list-titipan');
-                    if (containerTitipan) containerTitipan.innerHTML = `<div class="text-slate-400 text-xs">Belum ada item titipan ditambahkan...</div>`;
-
-                    const containerDO = document.getElementById('container-list-fdn-ceklist');
-                    if (containerDO) containerDO.innerHTML = `<div class="text-slate-400 italic text-[10px]">Belum ada data DO atau FDN diimport...</div>`;
-
-                    const tbody = document.getElementById('tabel-item-ceklist-body');
-                    if (tbody) tbody.innerHTML = `<tr><td colspan="4" class="p-3 text-center text-slate-400 italic text-xs">Belum ada data barang...</td></tr>`;
-
-                    const infoTotalEl = document.getElementById('info-total-muat-keseluruhan');
-                    if (infoTotalEl) infoTotalEl.innerText = `TOTAL MUAT KESELURUHAN: 0 KRT [0 Item]`;
-
-                    if (typeof invalidateArsipCache === 'function') invalidateArsipCache();
-                }).catch((err) => {
-                    console.error("Gagal menyimpan database:", err);
-                    miuiAlert("Gagal menyimpan arsip ke database!");
-                });
+                jalankanPenulisanArsip(false);
             };
 
             if (!canMerge) {
