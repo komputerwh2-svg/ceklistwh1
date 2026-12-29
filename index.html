@@ -1367,8 +1367,8 @@
                 const nowFormatted = new Date().toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'medium' });
                 const logoUrl = "https://raw.githubusercontent.com/komputerwh2-svg/warelogos.github.io/main/uth.png";
 
-                // <= 20 baris: mode setengah lembar (compact), > 20 baris: 1 lembar full
-                const compactThreshold = 20;
+                // <= 17 baris: muat setengah lembar (compact), > 17 baris: 1 lembar full
+                const compactThreshold = 17;
                 const isCompactMode = combinedRows.length <= compactThreshold;
                 const ITEMS_PER_PAGE = isCompactMode ? combinedRows.length : 38;
 
