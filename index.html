@@ -1370,7 +1370,7 @@
                 // <= 20 baris: mode setengah lembar (compact), > 20 baris: 1 lembar full
                 const compactThreshold = 20;
                 const isCompactMode = combinedRows.length <= compactThreshold;
-                const ITEMS_PER_PAGE = isCompactMode ? combinedRows.length : 45;
+                const ITEMS_PER_PAGE = isCompactMode ? combinedRows.length : 38;
 
                 const pageChunks = [];
                 for (let i = 0; i < combinedRows.length; i += ITEMS_PER_PAGE) {
@@ -1432,18 +1432,18 @@
                         if (row._isTitipan) {
                             let qtyTampilTitipan = row.display_qty || row.qty_b || '';
                             rowsHtml += `
-                                <tr style="border-bottom: 1px solid #94a3b8; font-size: 10pt;">
-                                    <td style="border-right: 1px solid #000; padding: 1px 2px; text-align: center; width: 30px;">${validItemCounter}</td>
-                                    <td style="border-right: 1px solid #000; padding: 1px 5px; font-size: 10pt; width: 45px; font-weight: bold; font-family: Trebuchet MS;">${row.kodebarang}</td>
-                                    <td style="border-right: 1px solid #000; padding: 1px 2px; text-align: center; width: 26px;"></td>
-                                    <td style="border-right: 1px solid #000; padding: 1px 8px; text-align: center; width: 50px; font-size: 9pt; font-weight: bold; font-family: Trebuchet MS; color: #000; white-space: nowrap;">${qtyTampilTitipan}</td>
-                                    <td style="border-right: 1px solid #000; padding: 1px 5px; text-align: center; width: 80px; font-size: 10pt;">
-                                        <span style="font-weight: bold; font-family: Trebuchet MS;">${row.kodegudang}</span>
-                                    </td>
-                                    <td style="border-right: 1px solid #000; padding: 1px 2px;"></td>
-                                    <td style="padding: 1px 2px; width: 50px;"></td>
-                                </tr>
-                            `;
+                            <tr style="border-bottom: 1px solid #94a3b8; font-size: 10pt;">
+                                <td style="border-right: 1px solid #000; padding: 2.5px 2px; line-height: 1.25; text-align: center; width: 28px;">${validItemCounter}</td>
+                                <td style="border-right: 1px solid #000; padding: 2.5px 6px; font-size: 9.8pt; line-height: 1.25; font-weight: bold; font-family: Trebuchet MS;">${row.kodebarang}</td>
+                                <td style="border-right: 1px solid #000; padding: 2.5px 2px; line-height: 1.25; text-align: center; width: 22px;"></td>
+                                <td style="border-right: 1px solid #000; padding: 2.5px 6px; line-height: 1.25; text-align: center; width: 42px; font-size: 9.8pt; font-weight: bold; font-family: Trebuchet MS;">${qtyTampil}</td>
+                                <td style="border-right: 1px solid #000; padding: 2.5px 4px; line-height: 1.25; text-align: center; width: 105px; font-size: 9.5pt;">
+                                    <span style="font-weight: bold; font-family: Trebuchet MS;">${gudangTeks}</span> ${sourceTag}
+                                </td>
+                                <td style="border-right: 1px solid #000; padding: 2.5px 4px; line-height: 1.25;"></td>
+                                <td style="padding: 2.5px 2px; line-height: 1.25; width: 52px;"></td>
+                            </tr>
+                        `;
                             return;
                         }
 
@@ -1455,22 +1455,22 @@
 
                         rowsHtml += `
                             <tr style="border-bottom: 1px solid #94a3b8; font-size: 10pt;">
-                                <td style="border-right: 1px solid #000; padding: 1px 2px; text-align: center; width: 30px;">${validItemCounter}</td>
-                                <td style="border-right: 1px solid #000; padding: 1px 5px; font-size: 10pt; width: 45px; font-weight: bold; font-family: Trebuchet MS;">${row.kodebarang}</td>
-                                <td style="border-right: 1px solid #000; padding: 1px 2px; text-align: center; width: 26px;"></td>
-                                <td style="border-right: 1px solid #000; padding: 1px 18px; text-align: center; width: 50px; font-size: 10pt; font-weight: bold; font-family: Trebuchet MS;">${qtyTampil}</td>
-                                <td style="border-right: 1px solid #000; padding: 1px 5px; text-align: center; width: 80px; font-size: 10pt;">
+                                <td style="border-right: 1px solid #000; padding: 3.5px 2px; line-height: 1.3; text-align: center; width: 30px;">${validItemCounter}</td>
+                                <td style="border-right: 1px solid #000; padding: 3.5px 6px; font-size: 10pt; line-height: 1.3; font-weight: bold; font-family: Trebuchet MS;">${row.kodebarang}</td>
+                                <td style="border-right: 1px solid #000; padding: 3.5px 2px; line-height: 1.3; text-align: center; width: 26px;"></td>
+                                <td style="border-right: 1px solid #000; padding: 3.5px 10px; line-height: 1.3; text-align: center; width: 50px; font-size: 10pt; font-weight: bold; font-family: Trebuchet MS;">${qtyTampil}</td>
+                                <td style="border-right: 1px solid #000; padding: 3.5px 5px; line-height: 1.3; text-align: center; width: 95px; font-size: 9.5pt;">
                                     <span style="font-weight: bold; font-family: Trebuchet MS;">${gudangTeks}</span> ${sourceTag}
                                 </td>
-                                <td style="border-right: 1px solid #000; padding: 1px 2px;"></td>
-                                <td style="padding: 1px 2px; width: 50px;"></td>
+                                <td style="border-right: 1px solid #000; padding: 3.5px 4px; line-height: 1.3;"></td>
+                                <td style="padding: 3.5px 2px; line-height: 1.3; width: 52px;"></td>
                             </tr>
                         `;
                     });
 
                     // Baris kosong dinamis: maks 3 baris kosong & total tidak melebihi 20 baris pada mode compact
                     const emptyRowsCount = isCompactMode
-                        ? Math.max(0, Math.min(3, compactThreshold - chunkItems.length))
+                        ? (chunkItems.length >= 14 ? 0 : Math.min(2, compactThreshold - chunkItems.length))
                         : Math.max(0, ITEMS_PER_PAGE - chunkItems.length);
 
                     for (let i = 0; i < emptyRowsCount; i++) {
@@ -1563,20 +1563,20 @@
                                     <div style="width: 160px; text-align: right; font-size: 6pt; font-family: monospace; line-height: 1.2;">print date : ${nowFormatted}</div>
                                 </div>
 
-                                <table style="border: 1px solid #000; font-size: 9.5pt; margin-bottom: 6px; width: 100%; border-collapse: collapse;">
+                                <table style="border: 1px solid #000; font-size: 9pt; margin-bottom: 4px; width: 100%; border-collapse: collapse; line-height: 1.15;">
                                     <tr>
-                                        <td style="border-right: 1px solid #000; border-bottom: 1px solid #000; padding: 3px 6px; width: 50%;">
+                                        <td style="border-right: 1px solid #000; border-bottom: 1px solid #000; padding: 2px 6px; width: 52%;">
                                             <div style="display: flex;">
-                                                <span style="width: 110px; display: inline-block; font-family: Century Gothic;">Ekspedisi &amp; Nopol</span>
+                                                <span style="width: 102px; display: inline-block; font-family: Century Gothic;">Ekspedisi & Nopol</span>
                                                 <span>: </span>
                                             </div>
                                         </td>
                                         <td style="border-bottom: 1px solid #000; padding: 0px;">
                                             <table style="width: 100%; border-collapse: collapse;">
                                                 <tr>
-                                                    <td style="padding: 3px 6px; border: none;">
+                                                    <td style="padding: 2px 6px; border: none;">
                                                         <div style="display: flex;">
-                                                            <span style="width: 95px; display: inline-block; font-family: Century Gothic;">Tanggal Muat</span>
+                                                            <span style="width: 88px; display: inline-block; font-family: Century Gothic;">Tanggal Muat</span>
                                                             <span>: </span>
                                                         </div>
                                                     </td>
@@ -1585,24 +1585,24 @@
                                         </td>
                                     </tr>
                                     <tr>
-                                        <td style="border-right: 1px solid #000; border-bottom: 1px solid #000; padding: 3px 6px;">
+                                        <td style="border-right: 1px solid #000; border-bottom: 1px solid #000; padding: 2px 6px;">
                                             <div style="display: flex;">
-                                                <span style="width: 110px; display: inline-block; font-family: Century Gothic;">Nama Driver</span>
+                                                <span style="width: 102px; display: inline-block; font-family: Century Gothic;">Nama Driver</span>
                                                 <span>: </span>
                                             </div>
                                         </td>
                                         <td style="border-bottom: 1px solid #000; padding: 0px;">
                                             <table style="width: 100%; border-collapse: collapse;">
                                                 <tr>
-                                                    <td style="border-right: 1px solid #000; padding: 3px 6px; width: 50%; border: none;">
+                                                    <td style="border-right: 1px solid #000; padding: 2px 6px; width: 50%; border: none;">
                                                         <div style="display: flex;">
-                                                            <span style="width: 95px; display: inline-block; font-family: Century Gothic;">Jam Muat</span>
+                                                            <span style="width: 72px; display: inline-block; font-family: Century Gothic;">Jam Muat</span>
                                                             <span>: </span>
                                                         </div>
                                                     </td>
-                                                    <td style="padding: 3px 6px; width: 50%; border: none;">
+                                                    <td style="padding: 2px 6px; width: 50%; border: none;">
                                                         <div style="display: flex;">
-                                                            <span style="width: 95px; display: inline-block; font-family: Century Gothic;">Jam Selesai</span>
+                                                            <span style="width: 78px; display: inline-block; font-family: Century Gothic;">Jam Selesai</span>
                                                             <span>: </span>
                                                         </div>
                                                     </td>
@@ -1611,25 +1611,25 @@
                                         </td>
                                     </tr>
                                     <tr>
-                                        <td style="border-right: 1px solid #000; padding: 3px 6px; vertical-align: top;">
-                                            <div style="margin-bottom: 2px; font-family: Century Gothic;">Nomor DO/DN &amp; Kota Tujuan :</div>
-                                            <div style="font-weight: bold; font-size: 11pt; font-family: Trebuchet MS; padding-top: 2px;">${formattedNoDoc}</div>
+                                        <td style="border-right: 1px solid #000; padding: 2px 6px; vertical-align: middle;">
+                                            <div style="font-size: 8.5pt; font-family: Century Gothic;">Nomor DO/DN & Kota Tujuan :</div>
+                                            <div style="font-weight: bold; font-size: 10pt; font-family: Trebuchet MS; padding-top: 1px;">${formattedNoDoc}</div>
                                         </td>
                                         <td style="padding: 0px; vertical-align: middle;">
                                             <table style="width: 100%; border-collapse: collapse;">
                                                 <tr>
-                                                    <td style="border-right: 1px solid #000; border-bottom: 1px solid #000; padding: 3px 6px; width: 50%; border-top: none; border-left: none; font-family: Century Gothic;">
-                                                        Driver Check : &nbsp; Ya &nbsp;&nbsp; Tidak
+                                                    <td style="border-right: 1px solid #000; border-bottom: 1px solid #000; padding: 2px 6px; width: 52%; border-top: none; border-left: none; font-family: Century Gothic; font-size: 8.5pt;">
+                                                        Driver Check : Ya   Tidak
                                                     </td>
-                                                    <td style="border-bottom: 1px solid #000; padding: 3px 6px; width: 50%; border-top: none; border-left: none; border-right: none;">
+                                                    <td style="border-bottom: 1px solid #000; padding: 2px 6px; width: 48%; border-top: none; border-left: none; border-right: none; font-size: 8.5pt;">
                                                         <div style="display: flex;">
-                                                            <span style="width: 95px; display: inline-block; font-family: Century Gothic;">Muat Pintu</span>
+                                                            <span style="width: 66px; display: inline-block; font-family: Century Gothic;">Muat Pintu</span>
                                                             <span>: </span>
                                                         </div>
                                                     </td>
                                                 </tr>
                                                 <tr>
-                                                    <td colspan="2" style="padding: 5px 6px; border: none; font-weight: bold; font-size: 11pt; vertical-align: middle; line-height: 1.25;">
+                                                    <td colspan="2" style="padding: 3px 6px; border: none; font-weight: bold; font-size: 10pt; vertical-align: middle; line-height: 1.15;">
                                                         ${customerOrTujuan}
                                                     </td>
                                                 </tr>
@@ -1640,14 +1640,14 @@
 
                                 <table class="tabel-item-muat" style="border: 1px solid #000;">
                                     <thead>
-                                        <tr style="background-color: #e6e6e6; text-align: center; font-size: 13pt; font-family: 'Trebuchet MS'; font-weight: normal;">
-                                            <th style="border: 1px solid #000; padding: 2px; width: 28px;">No</th>
-                                            <th style="border: 1px solid #000; padding: 2px; width: 145px;">Kode Rasa</th>
-                                            <th style="border: 1px solid #000; padding: 2px; width: 24px;">v</th>
-                                            <th style="border: 1px solid #000; padding: 2px; width: 40px;">QTY</th>
-                                            <th style="border: 1px solid #000; padding: 2px; width: 110px;">Gudang</th>
-                                            <th style="border: 1px solid #000; padding: 2px;">Checklist</th>
-                                            <th style="border: 1px solid #000; padding: 2px; width: 55px;">Total</th>
+                                        <tr style="background-color: #e6e6e6; text-align: center; font-size: 12pt; font-family: 'Trebuchet MS'; font-weight: normal;">
+                                            <th style="border: 1px solid #000; padding: 3px 2px; width: 28px;">No</th>
+                                            <th style="border: 1px solid #000; padding: 3px 6px; width: 170px;">Kode Rasa</th>
+                                            <th style="border: 1px solid #000; padding: 3px 2px; width: 24px;">v</th>
+                                            <th style="border: 1px solid #000; padding: 3px 2px; width: 42px;">QTY</th>
+                                            <th style="border: 1px solid #000; padding: 3px 4px; width: 105px;">Gudang</th>
+                                            <th style="border: 1px solid #000; padding: 3px 4px;">Checklist</th>
+                                            <th style="border: 1px solid #000; padding: 3px 2px; width: 52px;">Total</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -1696,22 +1696,31 @@
                             }
                             .page-full {
                                 justify-content: space-between;
-                                height: 321mm;
+                                height: 320mm;
+                                max-height: 320mm;
+                                overflow: hidden;
+                                padding: 6px 10px;
+                            }
+                            .page-full .tabel-item-muat tbody tr td {
+                                padding: 2px 4px !important;
+                                font-size: 9.5pt !important;
+                                line-height: 1.2 !important;
                             }
                             .page-compact {
                                 justify-content: flex-start;
-                                gap: 4px;
+                                gap: 3px;
                                 height: auto;
-                                max-height: 158mm;
+                                max-height: 160mm;
                                 padding: 4px 8px;
                             }
                             .page-compact .tabel-item-muat tbody tr td {
-                                padding: 0.5px 2px !important;
-                                font-size: 9pt !important;
-                                line-height: 1.12 !important;
+                                padding: 2px 5px !important;
+                                font-size: 9.5pt !important;
+                                line-height: 1.22 !important;
                             }
-                            .page-compact .footer-block {
-                                margin-top: 2px;
+                            .footer-block {
+                                page-break-inside: avoid;
+                                break-inside: avoid;
                             }
                             .page:last-child {
                                 page-break-after: auto;
@@ -1954,12 +1963,23 @@
                         const kode = tokens[1].trim().toUpperCase();
                         let qtyToken = '';
 
-                        // Cari kuantitas 1 sampai 4 segmen angka (misal: 30, 3/0, 5/0/0, 15/0/0/0)
+                        // Prioritas 1: cari kolom JUMLAH berformat slash (misal: 50/0/0/0, 25/0/0/0, 7/0/0/0)
                         for (let i = 2; i < tokens.length; i++) {
                             const t = tokens[i].trim();
-                            if (/^\d+(?:\/\d+){0,3}$/.test(t)) {
+                            if (/^\d+(?:\/\d+){1,3}$/.test(t)) {
                                 qtyToken = t;
                                 break;
+                            }
+                        }
+
+                        // Fallback: jika tidak ada format slash, ambil angka berdiri sendiri setelah kode barang
+                        if (!qtyToken) {
+                            for (let i = 2; i < tokens.length; i++) {
+                                const t = tokens[i].trim();
+                                if (/^\d+$/.test(t)) {
+                                    qtyToken = t;
+                                    break;
+                                }
                             }
                         }
 
