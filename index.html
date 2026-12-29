@@ -2496,6 +2496,22 @@
                     return normalizeCustomerName(rawAddr).replace(/_+/g, '_').trim();
                 }
 
+                function normalizeDateKey(rawTgl, fallbackId = '') {
+                    const str = String(rawTgl || '').trim();
+                    if (str) {
+                        const parts = str.split(/[\/\-_]/).map(p => p.trim()).filter(Boolean);
+                        if (parts.length >= 3) {
+                            const d = parts[0].padStart(2, '0');
+                            const m = parts[1].padStart(2, '0');
+                            const y = parts[2];
+                            return `${d}_${m}_${y}`;
+                        }
+                        return str.replace(/[\/\-]/g, '_');
+                    }
+                    const idMatch = String(fallbackId || '').match(/^(\d{1,2}_\d{1,2}_\d{4})/);
+                    return idMatch ? idMatch[1] : '';
+                }
+
                 // 1. Olah Data DO (hanya WHNB-1 & WH1-BLOK1)
                 const groupedDO = {};
                 for (const key of keysDO) {
@@ -2637,9 +2653,9 @@
                     });
                 }
 
-                // 4. Cek arsip yang sudah ada:
-                //    - Nomor sama + Alamat sama -> alert update/timpa (batal jika ditolak)
-                //    - Nomor beda + Alamat sama -> tawarkan merge/gabung dalam satu muatan
+                // 4. Cek arsip yang sudah ada (wajib tanggal sama):
+                //    - Tanggal sama + Nomor sama + Alamat sama -> alert update/timpa (batal jika ditolak)
+                //    - Tanggal sama + Nomor beda + Alamat sama -> tawarkan merge/gabung dalam satu muatan
                 const [existingDOEntries, existingFDNEntries] = await Promise.all([
                     idbGetAllEntries('ceklist_do'),
                     idbGetAllEntries('ceklist_fdn')
@@ -2653,6 +2669,7 @@
                 const incomingDocs = [];
                 Object.keys(groupedDO).forEach((muatId) => {
                     const grp = groupedDO[muatId];
+                    const tglKey = normalizeDateKey(grp.meta.tgl, muatId);
                     Object.keys(grp.payloadDO || {}).forEach((subKey) => {
                         const p = grp.payloadDO[subKey];
                         incomingDocs.push({
@@ -2663,12 +2680,14 @@
                             noCore: normalizeNoBuktiCore(p?.meta?.nobukti || subKey),
                             customer: grp.meta.namacustomer || muatId,
                             addrKey: normalizeAddrKey(grp.meta.namacustomer || muatId),
-                            tgl: grp.meta.tgl || '-'
+                            tgl: grp.meta.tgl || '-',
+                            tglKey
                         });
                     });
                 });
                 Object.keys(groupedFDN).forEach((muatId) => {
                     const grp = groupedFDN[muatId];
+                    const tglKey = normalizeDateKey(grp.meta.tgl, muatId);
                     Object.keys(grp.payloadFDN || {}).forEach((subKey) => {
                         const p = grp.payloadFDN[subKey];
                         incomingDocs.push({
@@ -2679,7 +2698,8 @@
                             noCore: normalizeNoBuktiCore(p?.meta?.nobukti || subKey),
                             customer: grp.meta.namacustomer || muatId,
                             addrKey: normalizeAddrKey(grp.meta.namacustomer || muatId),
-                            tgl: grp.meta.tgl || '-'
+                            tgl: grp.meta.tgl || '-',
+                            tglKey
                         });
                     });
                 });
@@ -2689,6 +2709,9 @@
 
                 incomingDocs.forEach((inc) => {
                     existingRecords.forEach((ex) => {
+                        const exTglKey = normalizeDateKey(ex.data?.meta?.tgl, ex.id);
+                        if (!inc.tglKey || !exTglKey || exTglKey !== inc.tglKey) return;
+
                         const exAddr = normalizeAddrKey(ex.data?.meta?.namacustomer || ex.id);
                         if (!exAddr || exAddr !== inc.addrKey) return;
 
@@ -2750,7 +2773,7 @@
                         }
                     }
 
-                    // 2. Jika user memilih merge ke arsip lama dengan alamat sama namun nomor berbeda
+                    // 2. Jika user memilih merge ke arsip lama dengan alamat sama namun nomor berbeda (pada tanggal yang sama)
                     if (mergeIntoExistingSameAddr && sameAddrDiffNo.length > 0) {
                         for (const s of sameAddrDiffNo) {
                             const oldDoc = await idbGet(s.storeName, s.existingMuatId);
@@ -2939,21 +2962,21 @@
                     });
                 };
 
-                // Prioritas 1: Nomor FDN/DO sama dan alamat sama -> alert update/timpa atau batal
+                // Prioritas 1: Tanggal sama + Nomor FDN/DO sama + Alamat sama -> alert update/timpa atau batal
                 if (exactSameNoAndAddr.length > 0) {
                     const ringkasanSama = exactSameNoAndAddr
                         .map(d => `• ${d.customer} | No: ${d.nobukti} [${d.tgl}]`)
                         .join('\n');
 
                     miuiConfirm(
-                        `Nomor FDN/DO dan alamat tujuan berikut sudah ada di arsip:\n\n${ringkasanSama}\n\nApakah ingin mengupdate/menimpa data lama? (Klik Batal untuk membatalkan proses)`,
+                        `Nomor FDN/DO dan alamat tujuan berikut sudah ada di arsip pada tanggal yang sama:\n\n${ringkasanSama}\n\nApakah ingin mengupdate/menimpa data lama? (Klik Batal untuk membatalkan proses)`,
                         function() {
                             if (sameAddrDiffNo.length > 0) {
                                 const ringkasanBedaNo = sameAddrDiffNo
-                                    .map(s => `• ${s.customer} | No Baru: ${s.nobukti} (Arsip: ${s.existingNos})`)
+                                    .map(s => `• ${s.customer} | No Baru: ${s.nobukti} (Arsip: ${s.existingNos}) [${s.tgl}]`)
                                     .join('\n');
                                 miuiConfirm(
-                                    `Alamat sama dengan nomor FDN/DO berbeda terdeteksi:\n\n${ringkasanBedaNo}\n\nGabungkan ke dalam satu muatan arsip yang sama? (Klik Batal untuk menyimpan terpisah)`,
+                                    `Alamat sama dengan nomor FDN/DO berbeda terdeteksi pada tanggal yang sama:\n\n${ringkasanBedaNo}\n\nGabungkan ke dalam satu muatan arsip yang sama? (Klik Batal untuk menyimpan terpisah)`,
                                     function() { jalankanPenulisanArsip(true); }
                                 );
                             } else {
@@ -2964,14 +2987,14 @@
                     return;
                 }
 
-                // Prioritas 2: Nomor FDN/DO beda tapi alamat sama -> tawarkan merge/gabung dalam satu muatan
+                // Prioritas 2: Tanggal sama + Nomor FDN/DO beda + Alamat sama -> tawarkan merge/gabung dalam satu muatan
                 if (sameAddrDiffNo.length > 0) {
                     const ringkasanBedaNo = sameAddrDiffNo
-                        .map(s => `• ${s.customer} | No Baru: ${s.nobukti} (Arsip: ${s.existingNos})`)
+                        .map(s => `• ${s.customer} | No Baru: ${s.nobukti} (Arsip: ${s.existingNos}) [${s.tgl}]`)
                         .join('\n');
 
                     miuiConfirm(
-                        `Alamat sama dengan nomor FDN/DO berbeda terdeteksi:\n\n${ringkasanBedaNo}\n\nApakah ingin menggabungkan ke dalam satu muatan? (Klik Batal untuk menyimpan terpisah)`,
+                        `Alamat sama dengan nomor FDN/DO berbeda terdeteksi pada tanggal yang sama:\n\n${ringkasanBedaNo}\n\nApakah ingin menggabungkan ke dalam satu muatan? (Klik Batal untuk menyimpan terpisah)`,
                         function() { jalankanPenulisanArsip(true); }
                     );
                     return;
