@@ -239,6 +239,22 @@
         </div>
     </div>
 
+    <!-- Modal Choice 3 Global (Batal / Pisah / Gabung) -->
+    <div id="miui-global-choice3" class="hidden fixed inset-0 bg-black/50 z-[10055] flex items-center justify-center p-4 font-sans">
+        <div onclick="event.stopPropagation()" class="bg-white rounded-xl shadow-2xl border border-orange-300 w-full max-w-md overflow-hidden animate-fadeIn">
+            <div class="bg-gradient-to-b from-[#3c3c3c] to-[#2a2a2a] text-white px-4 py-2.5 flex items-center justify-between">
+                <span class="text-[13px] font-black uppercase tracking-wider text-orange-400">Informasi Sistem</span>
+                <button type="button" id="miui-choice3-close" class="text-slate-300 hover:text-white text-sm font-bold">✕</button>
+            </div>
+            <div id="miui-choice3-message" class="p-4 text-[12px] text-slate-700 font-medium leading-relaxed whitespace-normal break-words"></div>
+            <div class="text-[12px] px-4 py-2.5 bg-slate-50 border-t flex justify-end gap-2">
+                <button type="button" id="miui-choice3-batal" class="px-3.5 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-black uppercase">Batal</button>
+                <button type="button" id="miui-choice3-pisah" class="px-3.5 py-1.5 rounded-lg bg-slate-600 hover:bg-slate-700 text-white text-xs font-black uppercase">Pisah</button>
+                <button type="button" id="miui-choice3-gabung" class="px-4 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs font-black uppercase">Gabung</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Popup Install PWA (Tengah Layar) -->
     <div id="pwa-install-popup" class="hidden fixed inset-0 bg-black/50 z-[9998] flex items-center justify-center p-4 font-sans">
         <div onclick="event.stopPropagation()" class="bg-white border-2 border-orange-500 rounded-xl shadow-2xl p-4 w-[350px] max-w-[92vw] animate-fadeIn">
@@ -2747,7 +2763,7 @@
                     });
                 });
 
-                const jalankanPenulisanArsip = async function(mergeIntoExistingSameAddr) {
+                const jalankanPenulisanArsip = async function(mergeIntoExistingSameAddr, isSeparated = false) {
                     let printPayloads = [];
 
                     // 1. Jika user memilih update/timpa data dengan nomor & alamat yang sama, bersihkan record lama yang ditimpa
@@ -2911,24 +2927,50 @@
                     } else {
                         for (const muatId of Object.keys(groupedDO)) {
                             const group = groupedDO[muatId];
+                            let targetMuatId = muatId;
+
+                            if (isSeparated) {
+                                const sudahAda = existingRecords.some(
+                                    r => r.storeName === 'ceklist_do' && r.id === targetMuatId
+                                );
+                                if (sudahAda) {
+                                    const subKeysDO = Object.keys(group.payloadDO || {});
+                                    const suffixNo = subKeysDO.join('_') || Date.now();
+                                    targetMuatId = `${muatId}_PISAH_${suffixNo}`;
+                                }
+                            }
+
                             const finalPayload = Object.assign({ meta: group.meta }, group.payloadDO, {
                                 titipan: titipanDataObj,
                                 total_muat_keseluruhan: group.total_muat_all
                             });
 
-                            savedPromises.push(idbSet('ceklist_do', muatId, finalPayload));
-                            printPayloads.push({ nodePath: 'ceklist_do', muatId: muatId, payload: finalPayload });
+                            savedPromises.push(idbSet('ceklist_do', targetMuatId, finalPayload));
+                            printPayloads.push({ nodePath: 'ceklist_do', muatId: targetMuatId, payload: finalPayload });
                         }
 
                         for (const muatId of Object.keys(groupedFDN)) {
                             const group = groupedFDN[muatId];
+                            let targetMuatId = muatId;
+
+                            if (isSeparated) {
+                                const sudahAda = existingRecords.some(
+                                    r => r.storeName === 'ceklist_fdn' && r.id === targetMuatId
+                                );
+                                if (sudahAda) {
+                                    const subKeysFDN = Object.keys(group.payloadFDN || {});
+                                    const suffixNo = subKeysFDN.join('_') || Date.now();
+                                    targetMuatId = `${muatId}_PISAH_${suffixNo}`;
+                                }
+                            }
+
                             const finalPayload = Object.assign({ meta: group.meta }, group.payloadFDN, {
                                 titipan: titipanDataObj,
                                 total_muat_keseluruhan: group.total_muat_all
                             });
 
-                            savedPromises.push(idbSet('ceklist_fdn', muatId, finalPayload));
-                            printPayloads.push({ nodePath: 'ceklist_fdn', muatId: muatId, payload: finalPayload });
+                            savedPromises.push(idbSet('ceklist_fdn', targetMuatId, finalPayload));
+                            printPayloads.push({ nodePath: 'ceklist_fdn', muatId: targetMuatId, payload: finalPayload });
                         }
                     }
 
@@ -2962,23 +3004,41 @@
                     });
                 };
 
+                const tampilkanKonfirmasiPisahAtauGabung = function() {
+                    const ringkasanBedaNo = sameAddrDiffNo
+                        .map(s => `• ${s.customer} \n• No FDn/DO Baru: ${s.nobukti} [${s.tgl}] \n• Sudah Ada di Arsip: ${s.existingNos} [${s.tgl}]`)
+                        .join('\n');
+
+                    window.miuiChoiceThree(
+                        `Alamat sama dengan nomor FDN/DO berbeda terdeteksi pada tanggal yang sama:\n\n${ringkasanBedaNo}\n\nPilih tindakan:\n• BATAL: batalkan proses\n• PISAH: simpan sebagai muatan terpisah\n• GABUNG: gabungkan ke dalam satu muatan`,
+                        {
+                            labelBatal: 'BATAL',
+                            labelPisah: 'PISAH',
+                            labelGabung: 'GABUNG',
+                            onBatal: function() {
+                                // Batal membatalkan seluruh proses tanpa menulis arsip
+                            },
+                            onPisah: function() {
+                                jalankanPenulisanArsip(false, true);
+                            },
+                            onGabung: function() {
+                                jalankanPenulisanArsip(true, false);
+                            }
+                        }
+                    );
+                };
+
                 // Prioritas 1: Tanggal sama + Nomor FDN/DO sama + Alamat sama -> alert update/timpa atau batal
                 if (exactSameNoAndAddr.length > 0) {
                     const ringkasanSama = exactSameNoAndAddr
-                        .map(d => `• ${d.customer} | No: ${d.nobukti} [${d.tgl}]`)
+                        .map(d => `• ${d.customer} \n• No: ${d.nobukti} [${d.tgl}]`)
                         .join('\n');
 
                     miuiConfirm(
                         `Nomor FDN/DO dan alamat tujuan berikut sudah ada di arsip pada tanggal yang sama:\n\n${ringkasanSama}\n\nApakah ingin mengupdate/menimpa data lama? (Klik Batal untuk membatalkan proses)`,
                         function() {
                             if (sameAddrDiffNo.length > 0) {
-                                const ringkasanBedaNo = sameAddrDiffNo
-                                    .map(s => `• ${s.customer} | No Baru: ${s.nobukti} (Arsip: ${s.existingNos}) [${s.tgl}]`)
-                                    .join('\n');
-                                miuiConfirm(
-                                    `Alamat sama dengan nomor FDN/DO berbeda terdeteksi pada tanggal yang sama:\n\n${ringkasanBedaNo}\n\nGabungkan ke dalam satu muatan arsip yang sama? (Klik Batal untuk menyimpan terpisah)`,
-                                    function() { jalankanPenulisanArsip(true); }
-                                );
+                                tampilkanKonfirmasiPisahAtauGabung();
                             } else {
                                 jalankanPenulisanArsip(false);
                             }
@@ -2987,16 +3047,9 @@
                     return;
                 }
 
-                // Prioritas 2: Tanggal sama + Nomor FDN/DO beda + Alamat sama -> tawarkan merge/gabung dalam satu muatan
+                // Prioritas 2: Tanggal sama + Nomor FDN/DO beda + Alamat sama -> BATAL / PISAH / GABUNG
                 if (sameAddrDiffNo.length > 0) {
-                    const ringkasanBedaNo = sameAddrDiffNo
-                        .map(s => `• ${s.customer} | No Baru: ${s.nobukti} (Arsip: ${s.existingNos}) [${s.tgl}]`)
-                        .join('\n');
-
-                    miuiConfirm(
-                        `Alamat sama dengan nomor FDN/DO berbeda terdeteksi pada tanggal yang sama:\n\n${ringkasanBedaNo}\n\nApakah ingin menggabungkan ke dalam satu muatan? (Klik Batal untuk menyimpan terpisah)`,
-                        function() { jalankanPenulisanArsip(true); }
-                    );
+                    tampilkanKonfirmasiPisahAtauGabung();
                     return;
                 }
 
@@ -3046,6 +3099,60 @@
                 const isMerged = confirm("Terdeteksi dokumen dengan alamat/tujuan berbeda. Klik 'OK' jika ingin MENGGABUNGKAN ke satu lembar. Klik 'Batal' untuk mencetak terpisah.");
                 eksekusiSimpan(isMerged);
             }
+        };
+
+        window.miuiChoiceThree = function(message, options = {}) {
+            const modalEl = document.getElementById('miui-global-choice3');
+            const msgEl = document.getElementById('miui-choice3-message');
+            const btnClose = document.getElementById('miui-choice3-close');
+            const btnBatal = document.getElementById('miui-choice3-batal');
+            const btnPisah = document.getElementById('miui-choice3-pisah');
+            const btnGabung = document.getElementById('miui-choice3-gabung');
+
+            if (!modalEl || !msgEl || !btnBatal || !btnPisah || !btnGabung) {
+                return;
+            }
+
+            const safeMsg = String(message || '')
+                .replace(/&/g, '&')
+                .replace(/</g, '<')
+                .replace(/>/g, '>')
+                .replace(/\n/g, '<br>');
+
+            msgEl.innerHTML = safeMsg;
+            btnBatal.textContent = options.labelBatal || 'Batal';
+            btnPisah.textContent = options.labelPisah || 'Pisah';
+            btnGabung.textContent = options.labelGabung || 'Gabung';
+
+            const hideModal = () => {
+                modalEl.classList.add('hidden');
+            };
+
+            const handleBatal = () => {
+                hideModal();
+                if (typeof options.onBatal === 'function') options.onBatal();
+            };
+
+            const handlePisah = () => {
+                hideModal();
+                if (typeof options.onPisah === 'function') options.onPisah();
+            };
+
+            const handleGabung = () => {
+                hideModal();
+                if (typeof options.onGabung === 'function') options.onGabung();
+            };
+
+            if (btnClose) btnClose.onclick = handleBatal;
+            btnBatal.onclick = handleBatal;
+            btnPisah.onclick = handlePisah;
+            btnGabung.onclick = handleGabung;
+
+            modalEl.onclick = (e) => {
+                if (e.target === modalEl) handleBatal();
+            };
+
+            modalEl.classList.remove('hidden');
         };
 
         // Jalankan otomatis saat halaman dimuat
