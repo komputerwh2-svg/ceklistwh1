@@ -2509,7 +2509,12 @@
                 }
 
                 function normalizeAddrKey(rawAddr) {
-                    return normalizeCustomerName(rawAddr).replace(/_+/g, '_').trim();
+                    const base = normalizeCustomerName(rawAddr)
+                        .replace(/\bMT\b/gi, '_')
+                        .replace(/[^A-Z0-9_]+/g, '_')
+                        .replace(/_+/g, '_')
+                        .replace(/^_+|_+$/g, '');
+                    return base.trim();
                 }
 
                 function normalizeDateKey(rawTgl, fallbackId = '') {
